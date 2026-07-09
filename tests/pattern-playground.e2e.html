@@ -174,7 +174,7 @@ test('double-click on the member compartment edits methods; commit resizes the n
   const hBefore=n.h;
   ta.value='+ start()\n+ stop()\n- engine: Engine';
   ta.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Enter', ctrlKey:true, bubbles:true}));
-  eq(w.PG.nodes[0].members.join('|'), '+ start()|+ stop()|- engine: Engine', 'members updated');
+  eq(w.PG.nodes[0].members.map(m=>m.raw).join('|'), '+ start()|+ stop()|- engine: Engine', 'members updated');
   assert(w.PG.nodes[0].h>hBefore, 'node grew to fit the new members');
   assert([...w.document.querySelectorAll('.node .mem')].some(t=>t.textContent==='+ start()'), 'member rendered');
 });
@@ -199,7 +199,7 @@ test('rename keeps custom members instead of resetting to role defaults', async 
   inp.value='Lamp';
   inp.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
   eq(w.PG.nodes[0].name, 'Lamp', 'renamed');
-  eq(w.PG.nodes[0].members.join('|'), '+ turnOn()', 'custom members survived the rename');
+  eq(w.PG.nodes[0].members.map(m=>m.raw).join('|'), '+ turnOn()', 'custom members survived the rename');
 });
 
 test('concrete-example toggle reskins nodes in place; roles and checker unaffected', async ()=>{
@@ -329,6 +329,316 @@ test('edge popover: delete removes the edge', async ()=>{
   eq(pop.style.display, 'block', 'edge popover visible');
   pop.querySelector('[data-a=del]').click();
   eq(w.PG.edges.length, before-1, 'edge deleted');
+});
+
+test('real codegen: a wired reference emits building blocks and the unlocked demo', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'strategy');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('import java.util.'), 'java imports present');
+  assert(txt.includes('class Main'), 'class Main entry point present');
+  assert(txt.includes('public static void main'), 'main method present');
+  assert(txt.includes('interface Strategy'), 'strategy interface block');
+  assert(txt.includes('class ConcreteStrategyA implements Strategy'), 'concrete strategy block');
+  assert(txt.includes('(usage)'), 'usage demo present');
+  assert(!txt.includes('unlocks when the pattern is fully wired'), 'demo not locked on a complete reference');
+});
+
+test('pattern models: every pattern instantiates classes for all non-client roles and a demo', async ()=>{
+  const w=await freshFrame();
+  for(const p of w.PG.PATTERNS){
+    assert(w.PG.PATTERN_MODELS[p.id], p.id+' has no PATTERN_MODELS entry');
+    const N={}; p.roles.forEach(([r])=>N[r]=r);
+    const pm=w.PG.instantiatePattern(p.id, N);
+    for(const [r,k] of p.roles){
+      if(k==='client') continue;
+      assert(pm.classes[r], `${p.id}: role ${r} has no model class`);
+      assert(w.PG.emitClass(pm.classes[r]).includes(r), `${p.id}/${r}: emitted class does not use the role name`);
+    }
+    assert(pm.demoText.includes('class Main') && pm.demoText.includes('public static void main'), p.id+' demo renders class Main');
+  }
+});
+
+test('pattern models: concrete skins rename methods too (factory-method → createTransport)', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'factory-method');
+  w.document.getElementById('btnConcrete').click();
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('createTransport()'), 'factoryMethod renamed to createTransport');
+  assert(txt.includes('deliver()'), 'anOperation renamed to deliver');
+  assert(!txt.includes('factoryMethod'), 'canonical method name gone from the concrete skin');
+  w.document.getElementById('btnConcrete').click();
+  assert(w.document.getElementById('codePre').textContent.includes('factoryMethod'), 'abstract view keeps canonical names');
+});
+
+test('real codegen: demo stays locked until the wiring is complete', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="build"]').click();
+  w.PG.startBuild('adapter');
+  const p=w.PG.PAT['adapter'];
+  p.roles.forEach(([r,k],i)=>w.PG.addNode(r,k,100+i*220,100));   // all participants, zero edges
+  let txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('class Adapter implements Target'), 'adapter block appears before wiring');
+  assert(txt.includes('3 edges to go'), 'lock message counts remaining edges: '+(txt.match(/🔒[^\n]*/)||[''])[0]);
+  w.loadSolution();
+  txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('(usage)'), 'demo unlocked after full wiring');
+  assert(!txt.includes('🔒'), 'lock message gone');
+});
+
+test('real codegen: concrete-example names flow into blocks and demo', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'adapter');
+  w.document.getElementById('btnConcrete').click();
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('class StripeAdapter implements PaymentGateway'), 'concrete class names in blocks');
+  assert(txt.includes('new StripeAdapter(new StripeSDK())'), 'concrete names in the demo');
+});
+
+test('java builder: member lines parse into typed Java declarations', async ()=>{
+  const w=await freshFrame();
+  let m=w.PG.parseMember('+ save(): Memento');
+  eq(m.kind, 'method', 'uml method recognized');
+  eq(m.name, 'save', 'method name');
+  eq(m.ret, 'Memento', 'return type');
+  eq(m.vis, 'public', 'visibility from +');
+  m=w.PG.parseMember('- builder: Builder');
+  eq(m.kind, 'field', 'uml field recognized');
+  eq(m.type, 'Builder', 'field type');
+  eq(m.vis, 'private', 'visibility from -');
+  m=w.PG.parseMember('private int count');
+  eq(m.kind, 'field', 'java field syntax recognized');
+  eq(m.type, 'int', 'java field type');
+  m=w.PG.parseMember('# step1()*');
+  assert(m.kind==='method' && m.isAbstract && m.vis==='protected', 'abstract marker and # visibility');
+  const pair=w.PG.parseMembers(['+ next() / hasNext()  // both traversal ops']);
+  eq(pair.length, 2, 'a()/b() line expands to two member objects');
+  eq(pair[1].raw, '+ hasNext()', 'each expanded member carries its own raw serialization');
+});
+
+test('java builder: authored playground classes compile into real Java', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();   // clean free canvas
+  const shape=w.PG.addNode('Shape','interface',100,100,'Shape');
+  shape.members=['+ area(): double','+ perimeter(): double']; shape.customMembers=true;
+  const circle=w.PG.addNode('Circle','class',420,100,'Circle');
+  circle.members=['- radius: double','+ area(): double']; circle.customMembers=true;
+  w.PG.addEdge(circle.id, shape.id, 'implements');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('interface Shape'), 'interface emitted');
+  assert(txt.includes('double area();'), 'interface method signature');
+  assert(txt.includes('class Circle implements Shape'), 'implements clause from the edge');
+  assert(txt.includes('private double radius;'), 'typed field emitted');
+  assert(txt.includes('public double area()'), 'declared method implemented');
+  assert(txt.includes('@Override'), 'inherited obligation marked @Override');
+  assert(txt.includes('public double perimeter()'), 'missing interface method auto-implemented');
+});
+
+test('java builder: client node becomes class Main driving the graph', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const app=w.PG.addNode('App','client',80,100,'App');
+  const svc=w.PG.addNode('Service','class',420,100,'Service');
+  svc.members=['+ ping(): String']; svc.customMembers=true;
+  w.PG.addEdge(app.id, svc.id, 'requests');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('class Main'), 'Main emitted');
+  assert(txt.includes('public static void main'), 'main method emitted');
+  assert(txt.includes('Service service = new Service();'), 'requests edge instantiates the target');
+  assert(txt.includes('System.out.println(service.ping());'), 'requests edge calls the first method');
+});
+
+test('java builder: delegation edges produce fields and forwarding bodies', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const worker=w.PG.addNode('Worker','class',420,100,'Worker');
+  worker.members=['+ work(): String']; worker.customMembers=true;
+  const boss=w.PG.addNode('Boss','class',100,100,'Boss');
+  boss.members=['+ work(): String']; boss.customMembers=true;
+  w.PG.addEdge(boss.id, worker.id, 'delegates');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('private Worker worker = new Worker();'), 'delegation field with concrete init');
+  assert(txt.includes('return worker.work();'), 'forwarding body derived from the edge');
+});
+
+test('member builder: ＋ composes a method with typed params into the compartment and the Java', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const svc=w.PG.addNode('Service','class',300,200,'Service');
+  const plus=w.document.querySelector(`.addMem[data-nid="${svc.id}"]`);
+  assert(plus, 'add-member ＋ rendered on playground nodes');
+  fire(w, plus, 'pointerdown', 10, 10);
+  const pop=w.document.getElementById('popover');
+  eq(pop.style.display, 'block', 'builder popover open');
+  pop.querySelector('#mbName').value='ping';
+  pop.querySelector('#mbType').value='String';
+  pop.querySelector('#mbAddP').click();
+  pop.querySelector('.mbP .pn').value='times';
+  pop.querySelector('.mbP .pt').value='int';
+  pop.querySelector('#mbAdd').click();
+  const ping=svc.members.find(m=>m.raw==='+ ping(times: int): String');
+  assert(ping, 'member object composed: '+svc.members.map(m=>m.raw).join(' | '));
+  eq(ping.kind, 'method', 'structured kind');
+  eq(ping.params[0].type, 'int', 'structured param type — parsed once, not re-parsed');
+  assert(svc.customMembers, 'authored members flagged custom');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('public String ping(int times)'), 'Java method with typed param generated');
+});
+
+test('member builder: field tab and member removal update node and generated Java', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const c=w.PG.addNode('Config','class',300,200,'Config');
+  fire(w, w.document.querySelector(`.addMem[data-nid="${c.id}"]`), 'pointerdown', 10, 10);
+  const pop=w.document.getElementById('popover');
+  pop.querySelector('.mbTabs button[data-t="field"]').click();
+  pop.querySelector('#mbName').value='timeout';
+  pop.querySelector('#mbType').value='int';
+  pop.querySelector('#mbStat').checked=true;
+  pop.querySelector('#mbAdd').click();
+  assert(c.members.some(m=>m.raw==='- static timeout: int'), 'field composed: '+c.members.map(m=>m.raw).join(' | '));
+  let txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('private static int timeout;'), 'static typed field generated');
+  const del=[...pop.querySelectorAll('.mbItem .mbDel')].find(el=>c.members[+el.dataset.i].raw==='+ operation()');
+  assert(del, 'member list shows removable blocks');
+  del.click();
+  assert(!c.members.some(m=>m.raw==='+ operation()'), 'member removed from the node');
+  txt=w.document.getElementById('codePre').textContent;
+  assert(!txt.includes('Config.operation'), 'removed member gone from the Java');
+});
+
+test('member compartments style methods, fields and types distinctly', async ()=>{
+  const w=await freshFrame();   // boot = State reference: "- state: State", "+ request()", » usage
+  assert(w.document.querySelector('.node .mem .mFd'), 'field-name tspan present');
+  assert(w.document.querySelector('.node .mem .mNm'), 'method-name tspan present');
+  assert(w.document.querySelector('.node .mem .mTy'), 'type tspan present');
+  assert(w.document.querySelector('.node .mem.use'), 'client usage line keeps its style');
+});
+
+test('semantic model: buildModel derives typed classes with op bodies; one emitter feeds the drawer', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const worker=w.PG.addNode('Worker','class',420,100,'Worker');
+  worker.members=['+ work(): String']; worker.customMembers=true;
+  const boss=w.PG.addNode('Boss','class',100,100,'Boss');
+  boss.members=['+ work(): String']; boss.customMembers=true;
+  const app=w.PG.addNode('App','client',80,300,'App');
+  w.PG.addEdge(boss.id, worker.id, 'delegates');
+  w.PG.addEdge(app.id, boss.id, 'requests');
+  const model=w.PG.buildModel();
+  eq(model.classes.length, 2, 'clients are not model classes');
+  const b=model.classes.find(c=>c.name==='Boss');
+  eq(b.fields[0].type, 'Worker', 'delegation edge became a typed field in the model');
+  eq(b.methods[0].body[0].op, 'forward', 'delegation body is a semantic op, not a string');
+  assert(b.methods[0].body[0].via, 'the op records which edge produced it');
+  assert(model.main.stmts.some(s=>s.op==='callPrint'), 'client requests become main ops');
+  eq(w.document.getElementById('codePre').textContent, w.PG.javaProgramText(),
+     'the drawer shows exactly what the one emitter produces');
+});
+
+test('derived edges: wiring is a reversible refactoring in the free playground', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const worker=w.PG.addNode('Worker','class',420,100,'Worker');
+  worker.members=['+ work(): String']; worker.customMembers=true;
+  const boss=w.PG.addNode('Boss','class',100,100,'Boss');
+  boss.members=['+ work(): String']; boss.customMembers=true;
+  const e=w.PG.addEdge(boss.id, worker.id, 'delegates');
+  assert(e && e.id, 'edge derived from the transform');
+  const fld=boss.members.find(m=>m.rel && m.rel.verb==='delegates');
+  assert(fld && fld.raw.includes('worker: Worker'), 'wire materialized a tagged field in the compartment: '+(fld&&fld.raw));
+  assert(w.document.getElementById('codePre').textContent.includes('return worker.work();'), 'forwarding body still derived');
+  w.PG.removeEdge(e.id);
+  eq(w.PG.edges.length, 0, 'edge gone after un-apply');
+  assert(!boss.members.some(m=>m.rel), 'materialized field removed with the edge');
+});
+
+test('derived edges: inheritance is a model ref, not a stored edge', async ()=>{
+  const w=await freshFrame();
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const shape=w.PG.addNode('Shape','interface',400,100,'Shape');
+  const circle=w.PG.addNode('Circle','class',100,100,'Circle');
+  const e=w.PG.addEdge(circle.id, shape.id, 'implements');
+  assert(circle.impl.includes(shape.id), 'implements stored as a class ref on the node');
+  eq(w.PG.deriveEdges().length, 1, 'edge derived from the ref');
+  w.PG.removeEdge(e.id);
+  assert(!circle.impl.includes(shape.id), 'ref removed with the edge');
+  eq(w.PG.edges.length, 0, 'derived edge gone');
+});
+
+test('explain mode: hovering an edge highlights the Java it produces, and back', async ()=>{
+  const w=await freshFrame();                       // boot = State reference
+  w.document.getElementById('tabCode').click();     // open the drawer
+  const e=w.PG.edges.find(e=>e.verb==='delegates'); // Context —delegates→ State
+  const lines=w.PG.edgeCodeLines(e);
+  assert(lines.length>0, 'delegates edge maps to code lines');
+  const txt=w.document.getElementById('codePre').textContent.split('\n');
+  assert(lines.some(i=>txt[i].includes('state.handle(this)')||txt[i].includes('State')),
+         'mapped lines mention the delegation: '+lines.map(i=>txt[i]).join(' | '));
+  const hit=[...w.document.querySelectorAll('.edgeHit')].find(h=>h.dataset.eid===e.id);
+  hit.dispatchEvent(new w.PointerEvent('pointerenter', {bubbles:false}));
+  assert(w.document.querySelector('#codePre .cl.hot'), 'code lines light up on edge hover');
+  hit.dispatchEvent(new w.PointerEvent('pointerleave', {bubbles:false}));
+  assert(!w.document.querySelector('#codePre .cl.hot'), 'highlight clears');
+  // reverse: hover a mapped code line → the edge lights up
+  const lineEl=w.document.querySelector(`#codePre .cl[data-l="${lines[0]}"]`);
+  lineEl.dispatchEvent(new w.PointerEvent('pointerover', {bubbles:true}));
+  assert(w.document.querySelector(`#edgesG g.hot[data-eid="${e.id}"]`), 'edge lights up on code hover');
+});
+
+test('member drills: a flipped visibility is caught by the model diff and repair clears it', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'state');                              // canonical graph — edges are perfect
+  const ctx=byRole(w, 'Context');
+  ctx.members[0]=w.PG.parseMember('+ state: State');   // sabotage: canonical is "- state: State"
+  ctx.customMembers=true; w.PG.render();
+  w.checkGraph();
+  const findings=w.document.getElementById('findings').textContent;
+  assert(findings.includes('visibility should be private'), 'member diff flags the flip: '+findings);
+  assert(w.document.getElementById('successBox').style.display!=='block', 'no success while a member is wrong');
+  ctx.members[0]=w.PG.parseMember('- state: State');   // repair
+  w.PG.render(); w.checkGraph();
+  eq(w.document.getElementById('successBox').style.display, 'block', 'repairing the member clears the check');
+});
+
+test('member drills: a deleted member and a de-abstracted hook are caught', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'factory-method');
+  const cr=byRole(w, 'Creator');
+  const hook=cr.members.findIndex(m=>m.name==='factoryMethod');
+  cr.members[hook]=w.PG.parseMember('+ factoryMethod()');   // de-abstract (canonical has trailing *)
+  cr.customMembers=true; w.PG.render(); w.checkGraph();
+  let findings=w.document.getElementById('findings').textContent;
+  assert(findings.includes('must stay abstract'), 'de-abstracted hook flagged: '+findings);
+  cr.members.splice(hook,1); w.PG.render(); w.checkGraph();  // now delete it outright
+  findings=w.document.getElementById('findings').textContent;
+  assert(findings.includes('missing member'), 'deleted member flagged: '+findings);
+});
+
+test('java builder: custom members override the canonical block in pattern mode', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'adapter');
+  const n=byRole(w, 'Adapter');
+  n.members=['- sdk: Adaptee','+ pay(amount: double): String'];
+  n.customMembers=true;
+  w.PG.render();
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('public String pay(double amount)'), 'authored method in generated Java');
+  assert(txt.includes('private Adaptee sdk'), 'authored field in generated Java');
+  assert(txt.includes('interface Target'), 'untouched participants keep canonical blocks');
+});
+
+test('copy button gives feedback and does not toggle the drawer', async ()=>{
+  const w=await freshFrame();
+  w.document.getElementById('tabCode').click();
+  const d=w.document.getElementById('codeDrawer');
+  assert(d.classList.contains('open'), 'drawer open');
+  const btn=w.document.getElementById('btnCopy');
+  assert(btn, 'copy button exists');
+  btn.click();
+  await tick(120);
+  assert(btn.textContent!=='copy', 'button gave feedback: '+btn.textContent);
+  assert(d.classList.contains('open'), 'drawer still open after copy');
 });
 
 test('progress survives a reload', async ()=>{
