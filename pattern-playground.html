@@ -22,9 +22,12 @@ button.small{padding:2px 8px; font-size:12px;}
 select{font:inherit; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 8px;}
 
 /* ---------- layout ---------- */
-#app{display:grid; grid-template-rows:48px 1fr; height:100vh;}
-header{display:flex; align-items:center; gap:14px; padding:0 14px; background:var(--panel); border-bottom:1px solid var(--line);}
+#app{display:grid; grid-template-rows:48px 1fr; grid-template-columns:minmax(0,1fr); height:100vh;}   /* the header may never widen the page */
+header{display:flex; align-items:center; gap:9px; padding:0 14px; background:var(--panel); border-bottom:1px solid var(--line);}
 header h1{font-size:15px; font-weight:600; white-space:nowrap;}
+header button, header select{white-space:nowrap; flex:none;}
+#btnConcrete, #refSelect{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}   /* these two give way on a narrow window */
+@media (max-width:1300px){ #progressPill{display:none;} }
 header h1 span{color:var(--pick);}
 .tabs{display:flex; gap:2px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:2px;}
 .tabs button{border:none; background:transparent; color:var(--muted); border-radius:6px; padding:4px 12px;}
@@ -47,8 +50,9 @@ header h1 span{color:var(--pick);}
 .pal-item .st{font-size:10px; color:var(--muted); margin-left:auto;}
 .pal-item.decoy{border-style:dashed;}
 
-#canvasWrap{position:relative; overflow:hidden; background:
-  radial-gradient(circle at 1px 1px, #1b2129 1.1px, transparent 0) 0 0/22px 22px, var(--bg);}
+#canvasWrap{position:relative; overflow:hidden; background:   /* Blueprint graph paper: minor + major grid */
+  linear-gradient(#ffffff0d 1px, transparent 1px) 0 0/100% 110px, linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0/110px 100%,
+  linear-gradient(#ffffff06 1px, transparent 1px) 0 0/100% 22px, linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0/22px 100%, #0f1115;}
 #svg{width:100%; height:100%; display:block; cursor:default;}
 #svg.panning{cursor:grabbing;}
 
@@ -112,7 +116,7 @@ header h1 span{color:var(--pick);}
 #seqPane .seqCap b{color:var(--accent); font-weight:600;}
 
 /* ---------- popover ---------- */
-#popover{position:absolute; z-index:10; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 30px rgba(0,0,0,.5); padding:6px; display:none; max-height:340px; overflow-y:auto; width:196px;}
+#popover{position:absolute; z-index:10; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 30px rgba(0,0,0,.5); padding:6px; display:none; max-height:340px; overflow-y:auto; width:236px;}
 #popover .vp{display:flex; align-items:center; gap:8px; padding:4px 8px; border-radius:5px; cursor:pointer; font-size:12.5px;}
 #popover .vp:hover{background:var(--panel2);}
 #popover .vp .sw{width:18px; height:3px; border-radius:2px; flex:none;}
@@ -120,6 +124,34 @@ header h1 span{color:var(--pick);}
 #popover hr{border:none; border-top:1px solid var(--line); margin:5px 0;}
 #popover .act{color:var(--warn);}
 #popover .act2{color:var(--k-abstract);}
+/* plain-words strip under a verb list */
+.vhint{position:sticky; bottom:-6px; margin:6px -6px -6px; padding:7px 9px; background:var(--panel2); border-top:1px solid var(--line); font-size:11.5px; line-height:1.4; color:var(--muted);}
+.vhint b{color:var(--text);}
+.vhint code{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#a5d6ff;}
+/* guide — the page explained from zero */
+#guide{position:absolute; inset:0; z-index:9; display:none; overflow-y:auto; background:var(--bg); padding:22px 28px 70px;}
+#guide .in{max-width:780px; margin:0 auto; font-size:13.5px; line-height:1.6;}
+#guide h2{font-size:20px; margin-bottom:8px;}
+#guide h3{font-size:14px; margin:24px 0 6px; color:var(--accent);}
+#guide p{margin:7px 0; color:#c9d1d9;}
+#guide ol{margin:6px 0 6px 20px; color:#c9d1d9;}
+#guide .row{display:flex; gap:12px; padding:7px 0; border-top:1px solid var(--line); align-items:baseline;}
+#guide .row .k{flex:none; width:138px; font-weight:600; display:flex; gap:7px; align-items:baseline;}
+#guide .row .k i.sw{flex:none; width:10px; height:10px; border-radius:3px; display:inline-block;}
+#guide .row .d{color:#c9d1d9;} #guide .row .d small{display:block; color:var(--muted); font-size:12px;}
+#guide code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#a5d6ff; background:var(--panel2); padding:1px 5px; border-radius:4px;}
+#guide a{color:var(--accent); cursor:pointer; text-decoration:underline dotted;}
+#guideClose{position:sticky; top:0; float:right;}
+.solid{display:inline-block; min-width:17px; text-align:center; font-weight:700; font-size:11px; color:#0d1117; background:#f2cc60; border-radius:4px; padding:0 4px; margin-right:3px; cursor:help;}
+#brief .plain{margin-bottom:5px;}
+#newHere{font-size:12.5px; background:rgba(31,111,235,.12); border:1px solid #1f6feb; border-radius:8px; padding:9px 10px;}
+/* action menu — right-click / wire-drop node search */
+#popover.am{width:250px; max-height:none; overflow:visible;}
+#amQ{width:100%; background:#0d1117; border:1px solid var(--line); border-radius:5px; color:var(--text); padding:5px 8px; font:inherit; font-size:12.5px; outline:none;}
+#amQ:focus{border-color:var(--accent);}
+#amList{max-height:290px; overflow-y:auto; margin-top:4px;}
+#popover .vp .dot{width:9px; height:9px; border-radius:3px; flex:none;}
+#popover .vp .st{margin-left:auto; font-size:10px; color:var(--muted);}
 /* member-builder popover */
 #popover.mb{width:256px;}
 .mbTabs{display:flex; gap:4px; margin:2px 0 7px;}
@@ -142,14 +174,14 @@ header h1 span{color:var(--pick);}
 .mbDel:hover{opacity:1;}
 
 /* ---------- svg nodes ---------- */
-.node rect.body{fill:#1c2129; stroke:var(--line); stroke-width:1.2; rx:8;}
-.node.selected rect.body{stroke:var(--pick); stroke-width:1.8;}
-.node text{user-select:none; pointer-events:none;}
-.node .title{font-size:12.5px; font-weight:600; fill:#fff;}
+.node rect.body, .op rect.body{fill:#14171c; fill-opacity:.95; stroke:#05070a; stroke-width:1.4; rx:8;}
+.node.selected rect.body, .op.selected rect.body{stroke:var(--pick); stroke-width:1.8;}
+.node text, .op text{user-select:none; pointer-events:none;}
+.node .title, .op .title{font-size:12.5px; font-weight:600; fill:#fff;}
 .node .stereo{font-size:9.5px; fill:rgba(255,255,255,.75); font-style:italic;}
 .node .kindtag{font-size:9.5px; fill:var(--muted);}
-.node .mem{font-size:10px; fill:#adbac7; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
-.node .mem.use{fill:var(--muted); font-style:italic;}
+.node .mem, .op .mem{font-size:10px; fill:#adbac7; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.node .mem.use, .op .mem.use{fill:var(--muted); font-style:italic;}
 /* member building blocks — methods, fields, types, params each read differently */
 .node .mem .mVis{fill:var(--muted);}
 .node .mem .mNm{fill:#d2a8ff;}                    /* method names — like functions in the code pane */
@@ -164,7 +196,19 @@ header h1 span{color:var(--pick);}
 .node .addMem:hover circle{stroke:var(--accent);}
 .node .addMem:hover text{fill:var(--accent);}
 .port{fill:#0d1117; stroke:var(--muted); stroke-width:1.5; cursor:crosshair;}
+.port.mpin{stroke:#79c0ff;}                      /* field pin — a typed reference, like a Blueprint variable */
+.port.mpin.exec{stroke:#e6edf3;}                 /* method pin — Blueprint's execution arrow */
+.port.mpin.on{fill:var(--c); stroke:var(--c);}   /* wired: filled with its verb color */
 .port:hover, .port.hot{stroke:var(--pick); fill:var(--pick);}
+/* method graph: action cards chained by execution pins */
+.op{cursor:pointer;}
+.op.auto{opacity:.55;} .op.auto rect.body{stroke-dasharray:4 3;}
+.xpin{fill:#0d1117; stroke:#e6edf3; stroke-width:1.5;}
+.xpin.on{fill:#e6edf3;}
+.xpin.out{cursor:crosshair;} .xpin.out:hover{stroke:var(--pick); fill:var(--pick);}
+#crumb{position:absolute; top:10px; left:10px; z-index:6; display:none; align-items:center; gap:9px; font-size:12px; color:var(--muted);
+  background:rgba(22,27,34,.92); border:1px solid var(--line); border-radius:8px; padding:5px 11px 5px 5px;}
+#crumb b{color:var(--text);}
 .edgeHit{stroke:transparent; stroke-width:14; fill:none; cursor:pointer;}
 .edgeLbl{font-size:10.5px; paint-order:stroke; stroke:#0d1117; stroke-width:4px; user-select:none; pointer-events:none;}
 .ghost{pointer-events:none; stroke-dasharray:6 5;}
@@ -191,6 +235,7 @@ header h1 span{color:var(--pick);}
   <button id="btnHint">Hint</button>
   <button id="btnSolution">Solution</button>
   <button id="btnClear">Clear</button>
+  <button id="btnGuide" title="design patterns, the boxes, the wires and SOLID — explained from zero">? Guide</button>
   <div id="progressPill"><b id="doneCount">0</b>/<span id="totalCount">0</span> tasks done</div>
 </header>
 
@@ -200,7 +245,9 @@ header h1 span{color:var(--pick);}
 
   <div id="canvasWrap">
     <svg id="svg"><defs id="defs"></defs><g id="world"><g id="edgesG"></g><g id="nodesG"></g><g id="ghostG"></g></g></svg>
-    <div id="help">drag node header = move · drag ● port → node = wire · click wire = edit · Del = delete · wheel = zoom · drag background = pan · dbl-click header = rename · dbl-click members = edit fields &amp; methods (playground)</div>
+    <div id="help">right-click = add node · drag a pin → node = wire (→ empty space = new node) · drag node header = move · click wire = edit · Del = delete · wheel = zoom · drag background = pan · dbl-click header = rename · dbl-click a method = open its graph · dbl-click other members = edit as text (playground)</div>
+    <div id="guide"></div>
+    <div id="crumb"><button class="small" id="crumbBack" title="Esc">◂ class graph</button><span id="crumbTxt"></span></div>
     <div id="zoomHud"><button class="small" id="zin">＋</button><button class="small" id="zout">－</button><button class="small" id="zfit">fit</button></div>
     <div id="codeDrawer"><div id="drawerGrip" title="drag to resize"></div><div class="bar" id="drawerBar"><span class="dtab active" data-t="code" id="tabCode">⌁ Java — real code</span><span class="dtab" data-t="seq" id="tabSeq">⇅ Sequence — how it runs</span><button class="small" id="btnCopy" title="copy the generated code">copy</button><span id="drawerCue" style="margin-left:10px">▸ click to open</span></div><div id="codePre"></div><div id="seqPane"></div></div>
   </div>
@@ -538,6 +585,124 @@ const EXTRA = {
 };
 PATTERNS.forEach(p=>Object.assign(p, EXTRA[p.id]||{}));
 
+/* ---------- PLAIN WORDS — the same data, explained for someone who has never
+   met a design pattern. Everything the guide, the briefs and the hover hints
+   say comes from these tables. ---------- */
+/* each wire: what "A —verb→ B" means ({B} = the target's name), plus one line of Java */
+const VERB_PLAIN = {
+ implements:['promises to provide every method that {B} lists.',                 'class Dog implements Pet { … }'],
+ extends:   ['inherits the code of {B} and may replace parts of it.',            'class Dog extends Animal { … }'],
+ delegates: ['keeps a reference to {B} and hands the work over to it.',          'engine.start();'],
+ wraps:     ['holds a {B} and adds something before or after passing calls on.', 'log(msg); inner.send(msg);'],
+ aggregates:['holds a collection of {B} objects that also exist on their own.',  'List<Player> team;'],
+ composes:  ['owns its {B} parts — a tree where the parts belong to the whole.', 'folder.add(file);'],
+ creates:   ['builds new {B} objects.',                                          'return new Invoice();'],
+ clones:    ['copies an existing {B} instead of building one from scratch.',     'Shape copy = shape.clone();'],
+ requests:  ['uses {B} — it calls its public methods.',                          'service.run();'],
+ notifies:  ['tells {B} that something happened.',                               'for (Listener l : listeners) l.update();'],
+ switches:  ['replaces the object that decides how {B} currently behaves.',      'context.setState(new Paused());'],
+ stores:    ['keeps a saved copy of the state of {B}.',                          'history.push(editor.save());'],
+ iterates:  ['walks through the items of {B} one at a time.',                    'while (it.hasNext()) it.next();'],
+ visits:    ['is handed each {B} and runs its own operation on it.',             'element.accept(visitor);'],
+};
+VERBS.forEach(v=>{ v.plain=VERB_PLAIN[v.id][0]; v.code=VERB_PLAIN[v.id][1]; });
+Object.assign(KINDS.class,    {plain:'A concrete class: real data and real code. You create objects from it with new.'});
+Object.assign(KINDS.interface,{plain:'A contract: a list of method names with no code. A class that implements it promises to provide them, so callers never need to know which class they were given.'});
+Object.assign(KINDS.abstract, {plain:'A half-finished class: some methods have code, others are left blank for subclasses to fill in. You cannot create one directly.'});
+Object.assign(KINDS.client,   {plain:'Whoever uses the pattern — the rest of your program. It is not part of the pattern itself.'});
+const FAMILY = {
+ C:'Creational — about how objects get made, so the rest of the code does not have to know the exact class.',
+ S:'Structural — about how classes and objects are assembled into bigger pieces.',
+ B:'Behavioral — about how objects talk to each other and share out the work.'};
+/* SOLID: five rules of thumb the patterns keep applying */
+const SOLID = [
+ {k:'S', name:'Single Responsibility', plain:'A class should do one job, so it has only one reason to change.',
+  smell:'one class that formats a report, saves it AND emails it — changing any of the three risks breaking the other two.'},
+ {k:'O', name:'Open / Closed', plain:'Add new behaviour by adding new code, not by editing code that already works.',
+  smell:'an if/else or switch that grows another branch every time a new type appears.'},
+ {k:'L', name:'Liskov Substitution', plain:'Anything that works with a parent type must keep working when it is handed any of the subtypes.',
+  smell:'a subclass that throws “not supported”, or callers that check the exact type before using an object.'},
+ {k:'I', name:'Interface Segregation', plain:'Prefer several small, focused interfaces to one big one — nobody should be forced to depend on methods they never call.',
+  smell:'classes that implement an interface with empty or dummy methods.',
+  note:'No pattern is built around this rule, but you can see it everywhere here: the interfaces in Strategy, Command and Observer have one or two methods each.'},
+ {k:'D', name:'Dependency Inversion', plain:'Depend on an interface, not on one specific class — so the specific class can be swapped.',
+  smell:'“new ConcreteThing()” scattered through code that should not care which thing it gets.'},
+];
+/* per pattern: plain = what it is, in everyday words · pain = what goes wrong without it ·
+   solid = the SOLID rules it mainly shows · why = how */
+const PLAIN = {
+'singleton':{plain:'One shared object for the whole program — like the single printer queue in an office: whoever asks gets the same one.',
+ pain:'Two parts of the app each create their own logger or settings object, and they silently disagree.',
+ solid:'', why:'No SOLID rule asks for it, and it bends two: it is global state in disguise (hidden dependencies, against D) and the class also polices its own lifetime (a second job, against S). Use it sparingly.'},
+'factory-method':{plain:'A parent class runs the procedure but leaves one step blank: “make the thing”. Each subclass fills that step in — like a franchise where head office fixes the routine and each branch decides what to cook.',
+ pain:'The procedure is full of “new ConcreteThing()” and has to be edited every time a new kind of thing appears.',
+ solid:'OD', why:'O: a new product is a new subclass; the procedure is never edited. D: the procedure depends on the Product interface, not on a concrete class.'},
+'abstract-factory':{plain:'A factory that hands out a whole matching set — like buying furniture from one collection, so the chair, sofa and table always go together.',
+ pain:'Code picks the pieces one by one and ends up mixing a Mac button with a Windows scrollbar.',
+ solid:'OD', why:'O: a new family is one new factory class. D: client code only ever sees the factory and product interfaces.'},
+'builder':{plain:'Build something complicated step by step — like ordering a custom sandwich: the same steps give a different result depending on who makes it.',
+ pain:'You get a constructor with twelve parameters, or the same assembly steps copy-pasted for every output format.',
+ solid:'S', why:'S: the knowledge of how to assemble the object lives in the builder, not in the object and not in its callers.'},
+'prototype':{plain:'Make new objects by copying a ready-made one — photocopying a filled-in form instead of filling in a blank one again.',
+ pain:'Every new object repeats an expensive setup, and the code has to know the exact class to build.',
+ solid:'D', why:'D: the client copies through the Prototype interface and never names the concrete class.'},
+'adapter':{plain:'A plug adapter: your code has one kind of socket, the other code has a different plug, and the adapter sits in between and translates.',
+ pain:'You rewrite your code to fit their interface — or theirs, which you may not be allowed to touch.',
+ solid:'SO', why:'S: the translation lives in one class. O: new adapters are added without touching either side.'},
+'bridge':{plain:'Split one thing into two independent halves joined by a thin link — like remote controls and TVs: any remote works with any TV, and each can change without the other.',
+ pain:'Every combination needs its own class: 3 shapes × 3 renderers = 9 classes, and it gets worse with each addition.',
+ solid:'OD', why:'O: add a new shape or a new renderer without touching the other side. D: the abstraction talks to an interface, never to a concrete implementation.'},
+'composite':{plain:'Treat a group exactly like a single item — a folder holds files and other folders, and “delete” works the same on either.',
+ pain:'The code is full of “is this one thing or a group?” checks.',
+ solid:'OL', why:'O: new kinds of component drop in. L: a single item and a group are interchangeable — callers cannot tell them apart and do not need to.'},
+'decorator':{plain:'Wrap an object to add a feature, then wrap it again for another — like putting a coat over a sweater. From outside it still looks like the same kind of thing.',
+ pain:'You need a subclass for every combination of features: BufferedEncryptedCompressedStream…',
+ solid:'SO', why:'S: each wrapper adds exactly one feature. O: features are combined by wrapping, not by editing the original class.'},
+'facade':{plain:'One simple front door to a complicated system — a hotel reception desk that deals with housekeeping, the kitchen and billing for you.',
+ pain:'Every caller has to know five subsystems and the right order to call them in.',
+ solid:'', why:'Not a SOLID showcase — its job is hiding complexity. Watch that the facade does not grow into a class that does everything (that would break S).'},
+'flyweight':{plain:'Share the heavy, identical part between many objects instead of storing it in each — a book prints the letter “e” thousands of times, but the typeface stores its shape once.',
+ pain:'A million small objects each carry the same data, and memory runs out.',
+ solid:'', why:'Not a SOLID lesson — it is a memory optimisation. Reach for it only when you really do have too many objects.'},
+'proxy':{plain:'A stand-in with the same interface that controls access to the real thing — a receptionist who decides whether and when you reach the boss.',
+ pain:'Loading, permission and caching checks get mixed into the real object, or repeated by every caller.',
+ solid:'OL', why:'O: add laziness, caching or access checks without editing the real class. L: the stand-in must be usable anywhere the real thing is.'},
+'chain':{plain:'Pass a request along a line of handlers until one of them deals with it — a support call escalating from bot to agent to manager.',
+ pain:'One giant if/else decides who handles what, and the sender has to know every handler.',
+ solid:'SO', why:'S: each handler knows one kind of request. O: handlers are added or reordered without changing the sender.'},
+'command':{plain:'Turn an action into an object you can store, queue or undo — like a restaurant order slip: the waiter does not cook, the slip carries the request to the kitchen.',
+ pain:'Buttons call business code directly, so there is nothing to queue, log or undo.',
+ solid:'SO', why:'S: the thing that triggers an action and the code that does the work are separated. O: a new action is a new command class.'},
+'interpreter':{plain:'Give a tiny language one class per grammar rule, so a sentence becomes a tree that can evaluate itself — like a calculator working out “2 + 3 × 4” piece by piece.',
+ pain:'Parsing and evaluating live in one tangled function that breaks whenever a rule is added.',
+ solid:'O', why:'O: a new grammar rule is a new class; the existing rules stay untouched.'},
+'iterator':{plain:'A standard way to walk through a collection one item at a time without knowing how it is stored — the “next channel” button on a TV remote.',
+ pain:'Every loop depends on whether the data is an array, a tree or a page from a database.',
+ solid:'SO', why:'S: walking the collection is pulled out of the collection itself. O: new collections and new ways of walking them plug in.'},
+'mediator':{plain:'Objects stop talking to each other directly and talk to one coordinator instead — pilots talk to the control tower, not to every other plane.',
+ pain:'Every object knows every other object, so one change ripples through all of them.',
+ solid:'S', why:'S: who-talks-to-whom lives in one place instead of being spread over every object. Watch that the mediator does not turn into a class that knows everything.'},
+'memento':{plain:'Save an object’s state so it can be restored later, without anyone else looking inside — a save point in a game.',
+ pain:'Undo either needs the object’s private data exposed to everyone, or does not exist.',
+ solid:'S', why:'S: keeping the history is the caretaker’s job, and the object keeps its private state private.'},
+'observer':{plain:'Subscribe to be told when something changes — like following a channel: one upload, and every subscriber is notified.',
+ pain:'The object that changes has to know and call every interested party by name.',
+ solid:'OD', why:'O: subscribers are added without touching the publisher. D: the publisher knows only the Observer interface.'},
+'state':{plain:'An object behaves differently depending on its current mode, and each mode is its own class — a traffic light: the same light acts differently on red, amber and green.',
+ pain:'Every method starts with the same long “if the state is … else if …” block.',
+ solid:'SO', why:'S: the code for each mode lives in its own class. O: a new mode is a new class, not another branch in every method.'},
+'strategy':{plain:'Swap the way a job is done without touching the code that asks for it — choosing car, bike or bus to reach the same place.',
+ pain:'One method grows an if/else branch per algorithm and has to be edited for every new one.',
+ solid:'OD', why:'O: a new algorithm is a new class. D: the caller depends on the Strategy interface, not on any one algorithm.'},
+'template-method':{plain:'A recipe with fixed steps where a few are left for you to fill in — tea and coffee are both “boil, brew, pour, add extras”; only the brewing and the extras differ.',
+ pain:'Each variant copies the whole procedure, and the copies slowly drift apart.',
+ solid:'O', why:'O: the fixed procedure is closed, the blank steps are open for subclasses. It leans on inheritance, so subclasses must keep the procedure’s promises (L).'},
+'visitor':{plain:'Add a new operation to a family of classes without editing them: the operation “visits” each object, and the object tells it which kind it is — a tax inspector calling at a shop, a factory and an office, and doing a different check at each.',
+ pain:'Every new operation means opening and editing every class in the family.',
+ solid:'SO', why:'S: one operation lives in one visitor instead of being smeared across every class. O: a new operation is a new visitor (the price: a new element type means editing every visitor).'},
+};
+PATTERNS.forEach(p=>Object.assign(p, PLAIN[p.id]));
+
 /* Per-role UML members — the unique structure of each participant.
    Notation: + public · - private · # protected · * abstract · » client usage line. */
 const MEMBERS = {
@@ -591,9 +756,9 @@ const MEMBERS = {
   Element:['+ accept(v)'], ConcreteElementA:['+ accept(v) { v.visitA(this) }'], Client:['» element.accept(visitor)'] },
 };
 const KIND_DEFAULT_MEMBERS = { interface:['+ operation()'], abstract:['+ operation()*'], class:['+ operation()'], client:['» uses the interface'] };
-function roleMembers(role){
-  // current task's pattern first, then any pattern that defines this role, then kind default
-  const pid=curTask&&curTask.patternId;
+function roleMembers(role, pid){
+  // the named pattern (else the current task's) first, then any pattern that defines this role, then kind default
+  pid=pid||(curTask&&curTask.patternId);
   if(pid && MEMBERS[pid] && MEMBERS[pid][role]) return MEMBERS[pid][role];
   for(const p of PATTERNS){ if(MEMBERS[p.id] && MEMBERS[p.id][role]) return MEMBERS[p.id][role]; }
   return null;
@@ -772,10 +937,14 @@ let edges=[];                       // DERIVED from the model by deriveEdges() �
 let nid=1, eid=1;
 let sel=null;                       // {type:'node'|'edge', id}
 let view={x:0,y:0,k:1};
+let body=null;                      // {nid, name, sel, back, w} while a method graph is open (see METHOD GRAPH)
 const LSKEY='neuralos-pattern-playground-v1';
 let progress=JSON.parse(localStorage.getItem(LSKEY)||'{}');
 
 const $=q=>document.querySelector(q);
+const escH=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+/* "A —verb→ B" as a sentence about these two nodes */
+const verbSentence=(v,A,B)=>`<b>${escH(A)}</b> ${v.plain.replace('{B}', '<b>'+escH(B)+'</b>')}`;
 const svg=$('#svg'), world=$('#world'), edgesG=$('#edgesG'), nodesG=$('#nodesG'), ghostG=$('#ghostG');
 
 /* ---------- markers ---------- */
@@ -789,6 +958,8 @@ const svg=$('#svg'), world=$('#world'), edgesG=$('#edgesG'), nodesG=$('#nodesG')
     if(v.head==='diaF') m=`<marker id="mk-${v.id}" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="13" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" fill="${v.color}"/></marker>`;
     defs.insertAdjacentHTML('beforeend', m);
   }
+  for(const [k,v] of Object.entries(KINDS))   // Blueprint title bars: the kind color fades out to the right
+    defs.insertAdjacentHTML('beforeend', `<linearGradient id="hd-${k}"><stop offset="0" stop-color="${v.hex}"/><stop offset="1" stop-color="${v.hex}" stop-opacity=".28"/></linearGradient>`);
 })();
 
 /* =====================================================================
@@ -800,8 +971,8 @@ function nodeDims(members){
   const h=50+members.length*15+8;
   return [w,h];
 }
-function addNode(role, kind, x, y, name){
-  const members=parseMembers(roleMembers(role)||KIND_DEFAULT_MEMBERS[kind]||[]);
+function addNode(role, kind, x, y, name, pid){
+  const members=parseMembers(roleMembers(role,pid)||KIND_DEFAULT_MEMBERS[kind]||[]);
   const [w,h]=nodeDims(members);
   const n={id:'n'+(nid++), role, name:name||role, kind, x, y, w, h, members, ext:[], impl:[], rels:[]};
   nodes.push(n); render(); return n;
@@ -820,35 +991,41 @@ function addNode(role, kind, x, y, name){
 function edgeKey(src,verb,dst){ return src+'|'+verb+'|'+dst; }
 function deriveEdges(){
   const out=[], seen=new Set();
-  const push=(src,verb,dst)=>{
+  const push=(src,verb,dst,pin)=>{                 // pin = name of the member row the wire leaves from
     const id=edgeKey(src,verb,dst);
     if(seen.has(id)||!nodeById(src)||!nodeById(dst)) return;
-    seen.add(id); out.push({id, src, dst, verb});
+    seen.add(id); out.push({id, src, dst, verb, pin});
   };
   for(const n of nodes){
     for(const t of (n.ext||[]))  push(n.id,'extends',t);
     for(const t of (n.impl||[])) push(n.id,'implements',t);
-    for(const m of (n.members||[])) if(m&&m.rel) push(n.id, m.rel.verb, m.rel.to);
-    for(const r of (n.rels||[]))  push(n.id, r.verb, r.to);
+    for(const m of (n.members||[])) if(m&&m.rel) push(n.id, m.rel.verb, m.rel.to, m.name);
+    for(const r of (n.rels||[]))  push(n.id, r.verb, r.to, r.pin);
   }
   return out;
 }
 function rederive(){ edges=deriveEdges(); }
 
 const FIELD_VERBS={delegates:1, wraps:1, aggregates:1, composes:1, notifies:1, stores:1, iterates:1};
-function applyVerb(src, dst, verb){
+/* Blueprint pins: what each pin type may wire — field pins hold references,
+   method pins act, the top pin inherits; the node's own pin offers everything */
+const METHOD_VERBS={creates:1, clones:1, requests:1, notifies:1, switches:1, visits:1};
+const INHERIT_VERBS={implements:1, extends:1};
+const MANY_VERBS={aggregates:1, composes:1, notifies:1};
+function applyVerb(src, dst, verb, pin){
   const a=nodeById(src), b=nodeById(dst);
   if(!a||!b) return false;
+  if(pin && !normalizeMembers(a).some(m=>m&&m.name===pin)) pin=undefined;   // stale pin (its member is gone) → node-level wire
   if(edges.some(e=>e.id===edgeKey(src,verb,dst))) return false;    // already derived
   if(verb==='extends'||verb==='implements'){
     const k=verb==='extends'?'ext':'impl';
     (a[k]=a[k]||[]).push(dst);
     return true;
   }
-  if(!curTask && a.kind!=='client' && FIELD_VERBS[verb]){
-    // free playground: the wire IS a refactoring — the field lands in the compartment
+  if(!curTask && a.kind!=='client' && FIELD_VERBS[verb] && !pin){
+    // free playground, wired from the node's own pin: the wire IS a refactoring — the field lands in the compartment
     const T=nodeName(b), f=lc(T);
-    const many=verb==='aggregates'||verb==='composes'||verb==='notifies';
+    const many=MANY_VERBS[verb];
     const note=verb==='delegates'?'delegation target':verb==='wraps'?'the wrapped '+T
              :verb==='composes'?'part-whole tree':verb==='notifies'?'subscribers'
              :verb==='stores'?'captured from '+T+' — opaque here'
@@ -860,7 +1037,7 @@ function applyVerb(src, dst, verb){
     const d=nodeDims(a.members); a.w=d[0]; a.h=d[1];
     return true;
   }
-  (a.rels=a.rels||[]).push({verb, to:dst});  // task modes & client verbs: relation record
+  (a.rels=a.rels||[]).push({verb, to:dst, pin});  // task modes, client verbs & member-pin wires: relation record
   return true;
 }
 function unapplyVerb(e){
@@ -881,8 +1058,8 @@ function removeNode(id){
   if(sel && sel.type==='node' && sel.id===id) sel=null;
   rederive(); render();
 }
-function addEdge(src,dst,verb){
-  if(!applyVerb(src,dst,verb)) return null;
+function addEdge(src,dst,verb,pin){
+  if(!applyVerb(src,dst,verb,pin)) return null;
   rederive(); render();
   return edges.find(e=>e.id===edgeKey(src,verb,dst))||null;
 }
@@ -893,7 +1070,7 @@ function removeEdge(id){
   rederive(); render();
 }
 function nodeById(id){ return nodes.find(n=>n.id===id); }
-function clearGraph(){ nodes=[]; edges=[]; sel=null; nid=1; eid=1; render(); }
+function clearGraph(){ closeBody(); nodes=[]; edges=[]; sel=null; nid=1; eid=1; render(); }
 
 /* Load a graph from a spec-ish {roles:[[name,kind]], edges, pos} */
 function loadGraph(roleList, edgeList, posMap, extraRoles){
@@ -920,6 +1097,18 @@ function anchor(n, which){
   return [n.x+n.w/2, n.y+n.h];               // 'bot'
 }
 const INHERIT=v=>v==='implements'||v==='extends';
+const baseType=t=>String(t||'').replace(/\[\]$/,'').replace(/^(?:List|Set)<(.+)>$/,'$1').trim();
+/* Which member row a wire leaves from: the pin it was dragged from, else — for
+   field-borne verbs — the field typed as the target (the DESIGN.md recognizer).
+   -1 = the node's own pin. */
+function pinRow(a,e){
+  const ms=displayOf(a).members, b=nodeById(e.dst);
+  let i=e.pin ? ms.findIndex(m=>m&&m.name===e.pin&&(m.kind==='field'||m.kind==='method')) : -1;
+  if(i<0 && b && FIELD_VERBS[e.verb]){ const T=nodeName(b); i=ms.findIndex(m=>m&&m.kind==='field'&&baseType(m.type)===T); }
+  return i;
+}
+const rowY=i=>i<0?38:56+i*15;
+function outAnchor(a,e){ return [a.x+a.w, a.y+rowY(pinRow(a,e))]; }
 function parOff(e){ // separate parallel edges between the same node pair
   const sib=edges.filter(x=>x.src===e.src&&x.dst===e.dst);
   if(sib.length<2) return 0;
@@ -931,7 +1120,7 @@ function edgePath(e){
   if(!a||!b) return '';
   if(a===b){ // self-loop: hug the top-right corner, land on the top edge —
              // keeps the arrowhead away from the in-port where other edges arrive
-    const [x,y]=anchor(a,'out');
+    const [x,y]=outAnchor(a,e);
     const [tx,ty]=anchor(a,'top');
     return `M ${x} ${y} C ${x+80} ${y-25}, ${tx+((x-tx)/2)+70} ${ty-85}, ${tx} ${ty}`;
   }
@@ -941,7 +1130,7 @@ function edgePath(e){
     const dy=Math.max(50, Math.abs(y2-y1)/2);
     return `M ${x1} ${y1} C ${x1+off} ${y1-dy}, ${x2+off} ${y2+dy}, ${x2} ${y2}`;
   }
-  const [x1,y1]=anchor(a,'out'), [x2,y2]=anchor(b,'in');
+  const [x1,y1]=outAnchor(a,e), [x2,y2]=anchor(b,'in');
   const dx=Math.max(60, Math.abs(x2-x1)/2);
   return `M ${x1} ${y1} C ${x1+dx} ${y1+off}, ${x2-dx} ${y2+off}, ${x2} ${y2}`;
 }
@@ -952,7 +1141,7 @@ function edgeMid(e){
     const [x1,y1]=anchor(a,'top'), [x2,y2]=anchor(b,'bot');
     return [(x1+x2)/2+parOff(e)*0.75, (y1+y2)/2];
   }
-  const [x1,y1]=anchor(a,'out'), [x2,y2]=anchor(b,'in');
+  const [x1,y1]=outAnchor(a,e), [x2,y2]=anchor(b,'in');
   return [(x1+x2)/2, (y1+y2)/2-9+parOff(e)*0.75];
 }
 
@@ -1009,6 +1198,8 @@ function memberMarkup(m){
 
 function render(){
   world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
+  $('#crumb').style.display=body?'flex':'none'; $('#help').style.display=body?'none':'';
+  if(body) return renderBody();
   // concrete-example toggle button
   const exm=curTask && EXAMPLES[curTask.patternId];
   const bc=$('#btnConcrete');
@@ -1029,10 +1220,10 @@ function render(){
     const isDia=v.head==='dia'||v.head==='diaF';
     g.dataset.eid=e.id;
     g.innerHTML=`
-      <path d="${d}" fill="none" stroke="${v.color}" stroke-width="${selCls?3:1.8}"
+      <path d="${d}" fill="none" stroke="${v.color}" stroke-width="${selCls?3.2:2.1}"
         ${v.dash?`stroke-dasharray="${v.dash}"`:''}
         ${isDia?`marker-start="url(#mk-${e.verb})"`:`marker-end="url(#mk-${e.verb})"`} ${isDia?`marker-end="url(#mk-delegates)"`:''} opacity="${selCls?1:.92}"/>
-      <path class="edgeHit" d="${d}" data-eid="${e.id}"/>`;
+      <path class="edgeHit" d="${d}" data-eid="${e.id}"><title>${escH(displayOf(nodeById(e.src)).name)} ${escH(v.plain.replace('{B}', displayOf(nodeById(e.dst)).name))}</title></path>`;
     const hit=g.querySelector('.edgeHit');
     hit.addEventListener('pointerenter',()=>highlightEdgeCode(e.id,true));    // explain mode: edge → code
     hit.addEventListener('pointerleave',()=>highlightEdgeCode(e.id,false));
@@ -1058,13 +1249,23 @@ function render(){
       const mk=memberMarkup(m);
       return `<text class="mem${mk.cls}" x="10" y="${60+i*15}">${mk.html}</text>`;
     }).join('');
+    // Blueprint pins: every field (●) and method (▷) row is a wire source of its own
+    const wired={};
+    for(const e of edges) if(e.src===n.id){ const i=pinRow(n,e); if(i>=0&&!wired[i]) wired[i]=VERB[e.verb].color; }
+    const pins=disp.members.map((m,i)=>{
+      if(!m||(m.kind!=='field'&&m.kind!=='method')) return '';
+      const at=`class="port mpin${m.kind==='method'?' exec':''}${wired[i]?' on':''}" ${wired[i]?`style="--c:${wired[i]}"`:''}
+        data-nid="${n.id}" data-dir="out" data-pin="${m.name}" data-pk="${m.kind}" data-py="${rowY(i)}"`;
+      return m.kind==='method' ? `<path ${at} transform="translate(${n.w},${rowY(i)})" d="M-4,-4 h4 l4,4 l-4,4 h-4 z"><title>method — something this class can do. Drag to the class it creates, calls or notifies.</title></path>`
+                               : `<circle ${at} cx="${n.w}" cy="${rowY(i)}" r="4"><title>field — data this class holds. Drag to the class it refers to.</title></circle>`;
+    }).join('');
     g.innerHTML=`
       <rect class="body" width="${n.w}" height="${n.h}" rx="8"/>
-      <path d="M0,8 a8,8 0 0 1 8,-8 h${n.w-16} a8,8 0 0 1 8,8 v14 h-${n.w} z" fill="${k.hex}"/>
+      <path d="M0,8 a8,8 0 0 1 8,-8 h${n.w-16} a8,8 0 0 1 8,8 v14 h-${n.w} z" fill="url(#hd-${n.kind})"><title>${k.plain}</title></path>
       <text class="title" x="10" y="16">${disp.name}</text>
       ${stereo?`<text class="stereo" x="10" y="36">${tag}</text>`:`<text class="kindtag" x="10" y="36">${tag}</text>`}
       ${disp.members.length?`<line x1="6" y1="44" x2="${n.w-6}" y2="44" stroke="var(--line)" stroke-width="1"/>`:''}
-      ${mems}
+      ${mems}${pins}
       <circle class="port in"  cx="0"      cy="38" r="5.5" data-nid="${n.id}" data-dir="in"/>
       <circle class="port out" cx="${n.w}" cy="38" r="5.5" data-nid="${n.id}" data-dir="out" data-anchor="out"/>
       ${n.kind==='interface'||n.kind==='abstract'
@@ -1087,13 +1288,22 @@ let lastTap=null; // {id, t} — manual double-tap detection for rename
 
 svg.addEventListener('pointerdown', ev=>{
   hidePopover();
+  if(ev.button===2) return;                      // right-click belongs to the action menu
+  if(body){                                      // method graph: exec pins insert, cards select, the rest pans
+    const xp=ev.target.closest('.xpin.out'), card=ev.target.closest('.op');
+    if(xp){ drag={type:'xwire', i:+xp.dataset.i, x:+xp.dataset.x}; svg.setPointerCapture(ev.pointerId); return; }
+    body.sel=card&&card.dataset.i!==''?+card.dataset.i:null;
+    if(card){ render(); return; }
+  }
   const memEl=ev.target.closest('.addMem');
   if(memEl){ showMemberBuilder(nodeById(memEl.dataset.nid), ev.clientX, ev.clientY); return; }
   const portEl=ev.target.closest('.port');
   const nodeEl=ev.target.closest('.node');
   const hitEl =ev.target.closest('.edgeHit');
   if(portEl && portEl.dataset.dir==='out'){
-    drag={type:'wire', from:portEl.dataset.nid, anchor:portEl.dataset.anchor||'out'};
+    const d=portEl.dataset;
+    drag={type:'wire', from:d.nid, anchor:d.anchor||'out', pin:d.pin, py:d.py,
+          filt:d.pk==='field'?FIELD_VERBS:d.pk==='method'?METHOD_VERBS:d.anchor==='top'?INHERIT_VERBS:null};
     svg.setPointerCapture(ev.pointerId); return;
   }
   if(hitEl){ sel={type:'edge', id:hitEl.dataset.eid}; render(); showEdgePopover(hitEl.dataset.eid, ev.clientX, ev.clientY); return; }
@@ -1103,8 +1313,7 @@ svg.addEventListener('pointerdown', ev=>{
     if((mode==='play'||mode==='fix') && lastTap && lastTap.id===n.id && now-lastTap.t<450){
       ev.preventDefault();   // keep the mousedown default from stealing focus off the editor
       lastTap=null; render();
-      const [,wy]=toWorld(ev.clientX,ev.clientY);
-      if(wy-n.y>44) startMembersEdit(n); else startRename(n);  // below the separator = methods
+      editAt(n, toWorld(ev.clientX,ev.clientY)[1]);
       return;
     }
     lastTap={id:n.id, t:now};
@@ -1119,8 +1328,13 @@ svg.addEventListener('pointermove', ev=>{
   if(!drag) return;
   if(drag.type==='pan'){ view.x=drag.vx+(ev.clientX-drag.sx); view.y=drag.vy+(ev.clientY-drag.sy); world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`); return; }
   if(drag.type==='node'){ const n=nodeById(drag.id); const [wx,wy]=toWorld(ev.clientX,ev.clientY); n.x=wx-drag.ox; n.y=wy-drag.oy; render(); return; }
+  if(drag.type==='xwire'){
+    const [x2,y2]=toWorld(ev.clientX,ev.clientY);
+    ghostG.innerHTML=`<path class="ghost" d="M ${drag.x} 34 L ${x2} ${y2}" fill="none" stroke="#e6edf3" stroke-width="2"/>`;
+    return;
+  }
   if(drag.type==='wire'){
-    const a=nodeById(drag.from); const [x1,y1]=anchor(a,drag.anchor||'out'); const [x2,y2]=toWorld(ev.clientX,ev.clientY);
+    const a=nodeById(drag.from); const [x1,y1]=drag.py?[a.x+a.w, a.y+ +drag.py]:anchor(a,drag.anchor||'out'); const [x2,y2]=toWorld(ev.clientX,ev.clientY);
     const dx=Math.max(60,Math.abs(x2-x1)/2);
     ghostG.innerHTML=`<path class="ghost" d="M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2} ${y2}" fill="none" stroke="var(--pick)" stroke-width="2"/>`;
     // highlight hover target
@@ -1131,14 +1345,22 @@ svg.addEventListener('pointermove', ev=>{
   }
 });
 svg.addEventListener('pointerup', ev=>{
+  if(drag && drag.type==='xwire'){ ghostG.innerHTML=''; showBodyMenu(ev.clientX, ev.clientY, drag.i+1); }
   if(drag && drag.type==='wire'){
     ghostG.innerHTML='';
     const el=document.elementFromPoint(ev.clientX,ev.clientY);
     const tgt=el && el.closest && el.closest('.node');
-    if(tgt){ showVerbPopover(drag.from, tgt.dataset.nid, ev.clientX, ev.clientY); }
+    if(tgt) showVerbPopover(drag.from, tgt.dataset.nid, ev.clientX, ev.clientY, drag.pin, drag.filt);
+    else if(mode!=='quiz') showActionMenu(ev.clientX, ev.clientY, drag);   // dropped on empty space → spawn the target
     document.querySelectorAll('.node rect.body').forEach(r=>r.style.stroke='');
   }
   svg.classList.remove('panning'); drag=null;
+});
+svg.addEventListener('contextmenu', ev=>{
+  ev.preventDefault();
+  if(body) return showBodyMenu(ev.clientX, ev.clientY);
+  if(mode==='quiz' || ev.target.closest('.node, .edgeHit')) return;
+  showActionMenu(ev.clientX, ev.clientY);
 });
 svg.addEventListener('wheel', ev=>{
   ev.preventDefault();
@@ -1151,6 +1373,14 @@ svg.addEventListener('wheel', ev=>{
    clicks, so the browser never synthesizes one) and no prompt() dialog —
    double-tap is detected manually in pointerdown, editing happens in an
    overlaid input. */
+/* double-click: header = rename · a method row (playground) = open its graph ·
+   anywhere else in the compartment = edit the members as text */
+function editAt(n, wy){
+  if(wy-n.y<=44) return startRename(n);
+  const m=displayOf(n).members[Math.floor((wy-n.y-48)/15)];
+  const hasBody=m && m.kind==='method' && !m.isAbstract && (n.kind==='class'||n.kind==='abstract');
+  if(mode==='play' && hasBody) openBody(n, m.name); else startMembersEdit(n);
+}
 let renameEl=null;
 function startRename(n){
   if(!n || renameEl) return;
@@ -1196,7 +1426,9 @@ function startMembersEdit(n){
     if(renameEl!==ta) return;
     renameEl=null; ta.remove();
     if(commit){
+      const old=n.members||[];
       n.members=parseMembers(ta.value.split('\n'));
+      for(const m of n.members){ const o=m.kind==='method'&&old.find(x=>x&&x.ops&&x.name===m.name); if(o) m.ops=o.ops; }   // a method keeps its graph
       n.customMembers=true;
       const d=nodeDims(n.members); n.w=d[0]; n.h=d[1];
     }
@@ -1215,19 +1447,25 @@ svg.addEventListener('dblclick', ev=>{
   let el=ev.target.closest && ev.target.closest('.node');
   if(!el){ const hit=document.elementFromPoint(ev.clientX,ev.clientY); el=hit&&hit.closest&&hit.closest('.node'); }
   if(!el) return;
-  const n=nodeById(el.dataset.nid);
-  const [,wy]=toWorld(ev.clientX,ev.clientY);
-  if(wy-n.y>44) startMembersEdit(n); else startRename(n);
+  editAt(nodeById(el.dataset.nid), toWorld(ev.clientX,ev.clientY)[1]);
 });
 document.addEventListener('keydown', ev=>{
-  if(ev.key!=='Delete'&&ev.key!=='Backspace') return;
+  if(ev.key==='Escape' && $('#guide').style.display==='block'){ closeGuide(); return; }
   if(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const del=ev.key==='Delete'||ev.key==='Backspace';
+  if(body){
+    if(ev.key==='Escape') closeBody();
+    else if(del && body.sel!=null){ ev.preventDefault(); const i=body.sel; body.sel=null; editOps(ops=>ops.splice(i,1)); }
+    return;
+  }
+  if(!del) return;
   if(sel){ ev.preventDefault(); if(sel.type==='node') removeNode(sel.id); else removeEdge(sel.id); }
 });
 $('#zin').onclick=()=>{view.k*=1.2; render();};
 $('#zout').onclick=()=>{view.k/=1.2; render();};
 $('#zfit').onclick=fitView;
 function fitView(){
+  if(body){ const r=svg.getBoundingClientRect(); view={k:Math.min(1, (r.width-80)/Math.max(1,body.w||1)), x:40, y:110}; render(); return; }
   if(!nodes.length){ view={x:40,y:40,k:1}; render(); return; }
   const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
   const minX=Math.min(...xs)-60, minY=Math.min(...ys)-100,
@@ -1242,21 +1480,111 @@ function fitView(){
    POPOVERS — verb pick / edge edit
    ===================================================================== */
 const pop=$('#popover');
-function hidePopover(){ pop.style.display='none'; pop.classList.remove('mb'); }
+function hidePopover(){ pop.style.display='none'; pop.classList.remove('mb','am'); }
 function place(x,y){ pop.style.display='block'; const pw=pop.offsetWidth, ph=pop.offsetHeight;
   pop.style.left=Math.min(x, innerWidth-pw-10)+'px'; pop.style.top=Math.min(y, innerHeight-ph-10)+'px'; }
-function verbListHTML(){
+function verbListHTML(filt){                      // filt = the verbs the dragged pin can carry
   let h='', g='';
   for(const v of VERBS){
+    if(filt && !filt[v.id]) continue;
     if(v.grp!==g){ g=v.grp; h+=`<div class="grp">${g}</div>`; }
     h+=`<div class="vp" data-v="${v.id}"><span class="sw" style="background:${v.color}"></span>${v.label}</div>`;
   }
   return h;
 }
-function showVerbPopover(src,dst,x,y){
-  pop.innerHTML=verbListHTML();
-  pop.querySelectorAll('.vp').forEach(el=>el.onclick=()=>{ addEdge(src,dst,el.dataset.v); hidePopover(); });
+/* plain-words strip under a verb list: point at a verb → what it would mean for THESE two nodes, plus a line of Java */
+function verbHints(src,dst){
+  const A=displayOf(nodeById(src)).name, B=displayOf(nodeById(dst)).name;
+  pop.insertAdjacentHTML('beforeend','<div class="vhint" id="vHint">Point at a relationship to read what it means.</div>');
+  pop.querySelectorAll('.vp[data-v]').forEach(el=>el.onmouseenter=()=>{
+    const v=VERB[el.dataset.v]; $('#vHint').innerHTML=verbSentence(v,A,B)+`<code>${escH(v.code)}</code>`; });
+}
+function showVerbPopover(src,dst,x,y,pin,filt){
+  pop.innerHTML=verbListHTML(filt);
+  pop.querySelectorAll('.vp').forEach(el=>el.onclick=()=>{ addEdge(src,dst,el.dataset.v,pin); hidePopover(); });
+  verbHints(src,dst);
   place(x,y);
+}
+/* Blueprint action menu — right-click the canvas, or drop a wire on empty
+   space. Type to search; picking spawns the node under the cursor, and a
+   dropped wire continues into its verb list. The playground offers every
+   pattern's participants plus whole patterns as one-click stamps. */
+const spawnName=role=>{ const c=nodes.filter(n=>n.role===role).length; return c?role+' '+(c+1):role; };
+function actionItems(wire){
+  const node=(grp,role,kind,more)=>({grp, label:role, role, kind, color:KINDS[kind].hex, tag:KINDS[kind].tag.replace(/[«»]/g,''), ...more});
+  if(mode==='play'){
+    const items=[['Client','client'],['Interface','interface'],['AbstractClass','abstract'],['Class','class']]
+      .map(([role,kind])=>node('Generic', role, kind, {multi:true}));
+    for(const p of PATTERNS){
+      if(!wire) items.push({grp:p.name, stamp:p.id, label:'whole '+p.name+' pattern', dashed:true});
+      for(const [role,kind] of p.roles) if(kind!=='client') items.push(node(p.name, role, kind, {pid:p.id, multi:true}));
+    }
+    return items;
+  }
+  const p=curTask&&PAT[curTask.patternId]; if(!p) return [];
+  return [...p.roles.map(([role,kind])=>node('Participants', role, kind)),
+          ...(p.decoys||[]).map(([role,kind])=>node('…tempting extras', role, kind))]
+    .filter(it=>!nodes.some(n=>n.role===it.role));
+}
+/* The searchable menu itself: itemsFor(query) → [{grp, label, color, tag, dashed}];
+   Enter picks the first row. */
+function searchMenu(x,y,itemsFor,onPick,empty){
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  let shown=[];
+  pop.classList.add('am');
+  pop.innerHTML='<input id="amQ" placeholder="search…" autocomplete="off"><div id="amList"></div>';
+  const q=pop.querySelector('#amQ'), list=pop.querySelector('#amList');
+  const pick=it=>{ hidePopover(); onPick(it); };
+  const draw=()=>{
+    shown=itemsFor(q.value);
+    let h='', g=null;
+    shown.forEach((it,i)=>{
+      if(it.grp!==g){ g=it.grp; h+=`<div class="grp">${esc(g)}</div>`; }
+      h+=`<div class="vp" data-i="${i}"><span class="dot" style="${it.dashed?'border:1px dashed var(--muted)':'background:'+it.color}"></span>${esc(it.label)}${it.tag?`<span class="st">${it.tag}</span>`:''}</div>`;
+    });
+    list.innerHTML=h||`<div class="grp">${empty}</div>`;
+    list.querySelectorAll('.vp').forEach(el=>el.onclick=()=>pick(shown[+el.dataset.i]));
+  };
+  q.oninput=draw;
+  q.onkeydown=ev=>{ ev.stopPropagation();
+    if(ev.key==='Enter' && shown[0]) pick(shown[0]);
+    else if(ev.key==='Escape') hidePopover(); };
+  draw(); place(x,y);
+  setTimeout(()=>q.focus(),0);
+}
+function showActionMenu(x,y,wire){
+  const [wx,wy]=toWorld(x,y), items=actionItems(wire);
+  if(wire && !items.length) return;               // a missed drop with nothing left to spawn stays quiet
+  searchMenu(x, y,
+    q=>{ const t=q.trim().toLowerCase(); return items.filter(it=>(it.grp+' '+it.label).toLowerCase().includes(t)); },
+    it=>{
+      if(it.stamp) return stampPattern(it.stamp, wx, wy);
+      if(it.pid && curTask && it.pid!==curTask.patternId){ curTask=null; buildSide(); }   // another pattern's piece → no longer that reference: free playground
+      const n=addNode(it.role, it.kind, wx, wy-(wire?38:0), it.multi?spawnName(it.role):it.role, it.pid);   // from a wire: its in-pin lands under the cursor
+      if(wire) showVerbPopover(wire.from, n.id, x, y, wire.pin, wire.filt);
+    },
+    items.length?'no match':curTask?'every participant is on the canvas':'pick a task first');
+}
+/* Stamp a whole canonical pattern at a point WITHOUT clearing the canvas —
+   patterns compose like Blueprint macros. Onto an empty canvas it is the
+   reference itself (Check + canonical code); next to other nodes the canvas
+   becomes a free composition compiled by the Java builder. Relations are
+   plain records: the canonical compartments already hold their fields.
+   shortcut: a composed canvas is compiled from the UML compartments, and 8 of
+   the 23 patterns do not javac that way (untyped canonical members, notify()/
+   clone() clashing with Object); upgrade = emit the PATTERN_MODELS blocks per
+   stamped group when composed code has to run. */
+function stampPattern(pid, wx, wy){
+  const p=PAT[pid], map={};
+  curTask=nodes.length ? null : {kind:'ref', patternId:pid};
+  const at=(r,i)=>(p.pos&&p.pos[r])||[120+(i%3)*300, 90+Math.floor(i/3)*160];
+  const x0=Math.min(...p.roles.map(([r],i)=>at(r,i)[0])), y0=Math.min(...p.roles.map(([r],i)=>at(r,i)[1]));
+  p.roles.forEach(([r,k],i)=>{ map[r]=addNode(r, k, wx+(at(r,i)[0]-x0)*1.22, wy+(at(r,i)[1]-y0)*1.15, spawnName(r), pid).id; });
+  for(const [s,v,d] of p.edges){
+    if(INHERIT(v)) applyVerb(map[s], map[d], v);
+    else nodeById(map[s]).rels.push({verb:v, to:map[d]});
+  }
+  rederive(); buildSide(); render();
 }
 function showEdgePopover(edgeId,x,y){
   const e=edges.find(e=>e.id===edgeId); if(!e) return;
@@ -1264,10 +1592,12 @@ function showEdgePopover(edgeId,x,y){
     <div class="vp act2" data-a="flip">⇄ &nbsp;flip direction</div>
     <div class="vp act" data-a="del">✕ &nbsp;delete edge</div>`;
   pop.querySelectorAll('.vp[data-v]').forEach(el=>el.onclick=()=>{
-    unapplyVerb(e); applyVerb(e.src, e.dst, el.dataset.v); rederive(); hidePopover(); render(); });
+    unapplyVerb(e); applyVerb(e.src, e.dst, el.dataset.v, e.pin); rederive(); hidePopover(); render(); });
   pop.querySelector('[data-a=flip]').onclick=()=>{
     unapplyVerb(e); applyVerb(e.dst, e.src, e.verb); rederive(); hidePopover(); render(); };
   pop.querySelector('[data-a=del]').onclick=()=>{ removeEdge(edgeId); hidePopover(); };
+  verbHints(e.src, e.dst);
+  $('#vHint').innerHTML='Now: '+verbSentence(VERB[e.verb], displayOf(nodeById(e.src)).name, displayOf(nodeById(e.dst)).name);
   place(x,y);
 }
 
@@ -1321,6 +1651,7 @@ function showMemberBuilder(n, x, y){
         <button id="mbAdd" class="primary">Add usage note</button>
       </div>`}
       ${mems?`<hr><div class="grp">members</div>${mems}`:''}
+      <div class="vp" id="mbText">✎ &nbsp;edit all members as text</div>
       <datalist id="mbTypes">${memberTypeOptions().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
     pop.querySelectorAll('.mbTabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); });
     const addParam=()=>{
@@ -1331,6 +1662,7 @@ function showMemberBuilder(n, x, y){
       d.querySelector('.pn').focus();
     };
     const ap=pop.querySelector('#mbAddP'); if(ap) ap.onclick=addParam;
+    pop.querySelector('#mbText').onclick=()=>{ hidePopover(); startMembersEdit(n); };
     pop.querySelectorAll('.mbItem .mbDel').forEach(el=>el.onclick=()=>{
       n.members.splice(+el.dataset.i,1); n.customMembers=true; refreshNodeDims(n); draw(); });
     pop.querySelector('#mbAdd').onclick=()=>{
@@ -1366,10 +1698,73 @@ function showMemberBuilder(n, x, y){
 document.addEventListener('pointerdown',ev=>{ if(!pop.contains(ev.target)&&!ev.target.closest('.edgeHit')) hidePopover(); },true);
 
 /* =====================================================================
+   GUIDE — the page explained for someone who has never met a design
+   pattern: what the boxes, wires and pins mean, SOLID in plain words,
+   all 23 patterns in a sentence each, and how to learn with the modes.
+   Rendered from the same tables the editor uses, so it cannot drift.
+   ===================================================================== */
+function guideHTML(){
+  const link=p=>`<a data-ref="${p.id}">${p.name}</a>`;
+  const row=(k,d,color)=>`<div class="row"><div class="k">${color?`<i class="sw" style="background:${color}"></i>`:''}${k}</div><div class="d">${d}</div></div>`;
+  return `<div class="in">
+  <button class="small" id="guideClose">✕ close (Esc)</button>
+  <h2>Start here — design patterns from zero</h2>
+  <p>A <b>design pattern</b> is a named, proven way to arrange a few classes so that a common problem stays easy to change later.
+     The 23 on this page come from one 1994 book, <i>Design Patterns</i>; its four authors are nicknamed the “Gang of Four” (GoF).</p>
+  <p>A pattern is not code to copy — it is a <b>shape to recognise</b>. Once you can say “that is an Observer”, you and your teammates
+     understand the design in two words. Here every pattern is drawn as <b>boxes</b> (the classes involved) and <b>wires</b>
+     (how they relate). The set of wires <i>is</i> the pattern.</p>
+
+  <h3>1 · The boxes</h3>
+  ${['class','interface','abstract','client'].map(k=>row(KINDS[k].tag.replace(/[«»]/g,''), KINDS[k].plain, KINDS[k].hex)).join('')}
+
+  <h3>2 · Inside a box</h3>
+  ${row('● field', 'Data the object holds. <code>- state: State</code> reads: a private field called <i>state</i>, of type <i>State</i>.')}
+  ${row('▷ method', 'Something the object can do. <code>+ request()</code> reads: a public method called <i>request</i>. Double-click one in the Playground to see or build what it does, step by step.')}
+  ${row('+ &nbsp;- &nbsp;#', '<code>+</code> public: anyone may use it · <code>-</code> private: only this class · <code>#</code> protected: this class and its subclasses.')}
+  ${row('<i>italic</i> / *', 'Abstract: the method is announced, but its code is left for a subclass to write.')}
+  ${row('» line', 'A usage note: how the client typically calls into the pattern.')}
+
+  <h3>3 · The wires</h3>
+  <p>A wire runs from one box to another and reads as a sentence: <b>A</b> —verb→ <b>B</b>. There are 14 verbs. On the canvas, point at a wire to read its sentence.</p>
+  ${VERBS.map(v=>row(v.label, 'A '+v.plain.replace('{B}','B')+`<small><code>${escH(v.code)}</code></small>`, v.color)).join('')}
+
+  <h3>4 · SOLID — five rules of thumb the patterns keep applying</h3>
+  <p>SOLID is an acronym (coined by Robert C. Martin) for five habits that keep code easy to change. Most patterns are simply
+     these rules applied to one recurring problem — each pattern’s card on the right says which, as yellow letters.</p>
+  ${SOLID.map(r=>row(r.k+' — '+r.name, r.plain+`<small>You are breaking it when you see: ${r.smell}</small><small>${
+      r.note || 'See it in: '+PATTERNS.filter(p=>p.solid.includes(r.k)).map(link).join(' · ')}</small>`)).join('')}
+
+  <h3>5 · All 23 patterns, one sentence each</h3>
+  ${['C','S','B'].map(c=>`<p><b>${FAMILY[c]}</b></p>`+PATTERNS.filter(p=>p.cat===c).map(p=>row(link(p), p.plain)).join('')).join('')}
+
+  <h3>6 · How to learn with this page</h3>
+  <ol>
+   <li>Click a pattern name above (or use <b>Load reference…</b>). Read <b>In plain words</b> and <b>Without it</b> on the right, then look at the wires.</li>
+   <li>Press the example button in the header to swap the abstract names for a real-world example.</li>
+   <li>Open the <b>Java</b> drawer at the bottom — it is real code you can run. Point at a wire to light up the lines it produces; double-click a method to see what it does.</li>
+   <li><b>Build tasks</b>: rebuild the pattern from memory. <b>Fix tasks</b>: find what is wired wrong. <b>Scenario drill</b>: read a problem, name the pattern.</li>
+   <li><b>Playground</b>: right-click the canvas and build your own.</li>
+  </ol></div>`;
+}
+function openGuide(){
+  const g=$('#guide'); hidePopover();
+  g.innerHTML=guideHTML(); g.style.display='block'; g.scrollTop=0;
+  g.querySelector('#guideClose').onclick=closeGuide;
+  g.querySelectorAll('a[data-ref]').forEach(a=>a.onclick=()=>{ closeGuide(); const r=$('#refSelect'); r.value=a.dataset.ref; r.onchange(); });
+}
+function closeGuide(){ $('#guide').style.display='none'; }
+$('#btnGuide').onclick=()=>$('#guide').style.display==='block' ? closeGuide() : openGuide();
+
+/* =====================================================================
    PALETTE
    ===================================================================== */
 function buildPalette(){
   const el=$('#palette'); el.innerHTML='';
+  if(body){
+    el.innerHTML='<h3>Method graph</h3><div style="font-size:12px;color:var(--muted)">This is what the method <i>does</i>: it runs left to right along the white execution wire.<br><br><b>Right-click</b> to add an action — calls on this class’s fields and parameters, loops over its lists, object creation, or any text you type as a print or a Java statement.<br><br>Drag a ▷ pin to insert right after that action. Click an action and press Del to remove it.<br><br>The Java drawer below shows the method as you build it. Esc returns to the class graph.</div>';
+    return;
+  }
   if(mode==='quiz'){
     el.innerHTML='<h3>Scenario drill</h3><div style="font-size:12px;color:var(--muted)">Read the scenario on the right, name the pattern. On answer, the canonical graph loads here for visual reinforcement.<br><br>The confusable neighbor is always among the choices — that’s the trap being trained.</div>';
     return;
@@ -1378,7 +1773,7 @@ function buildPalette(){
     el.innerHTML='<h3>Generic roles</h3>';
     [['Client','client'],['Interface','interface'],['AbstractClass','abstract'],['Class','class']]
       .forEach(([r,k])=>el.appendChild(palItem(r,k,false,true)));
-    el.insertAdjacentHTML('beforeend','<h3>Tip</h3><div style="font-size:12px;color:var(--muted)">Add nodes, double-click the header to rename, double-click the compartment to author fields &amp; methods, wire with the 14 relationship verbs — the drawer below compiles your canvas into real, runnable Java. Use “Load reference…” above to study any canonical pattern.</div>');
+    el.insertAdjacentHTML('beforeend','<h3>Tip</h3><div style="font-size:12px;color:var(--muted)"><b>Right-click the canvas</b> for every node — any pattern’s participants, or a whole pattern as one stamp. Drag a pin to another node to wire it; drop the wire on empty space to spawn the node it connects to. Field pins (●) hold references, method pins (▷) act, the top pin inherits.<br><br>Double-click the header to rename, double-click the compartment to author fields &amp; methods, <b>double-click a method</b> to build its body as a graph — the drawer below compiles your canvas into real, runnable Java. Use “Load reference…” above to study any canonical pattern.</div>');
     return;
   }
   const p=curTask?PAT[curTask.patternId]:null;
@@ -1394,11 +1789,12 @@ function palItem(role,kind,isDecoy,multi){
   const d=document.createElement('div');
   d.className='pal-item'+(isDecoy?' decoy':''); d.dataset.role=role; d.dataset.multi=multi?'1':'';
   d.innerHTML=`<span class="dot" style="background:${KINDS[kind].hex}"></span>${role}<span class="st">${KINDS[kind].tag.replace(/[«»]/g,'')}</span>`;
+  d.title=KINDS[kind].plain;
   d.onclick=()=>{
     if(!multi && nodes.some(n=>n.role===role)) return;
     const r=svg.getBoundingClientRect();
     const [wx,wy]=toWorld(r.left+r.width*0.42+((nid*37)%120), r.top+r.height*0.35+((nid*53)%140));
-    addNode(role,kind,wx,wy, multi? role+(nodes.filter(n=>n.role===role).length? ' '+(nodes.filter(n=>n.role===role).length+1):'') : role);
+    addNode(role,kind,wx,wy, multi?spawnName(role):role);
   };
   return d;
 }
@@ -1418,6 +1814,7 @@ function buildSide(){
   if(mode==='play'){
     const p=curTask?PAT[curTask.patternId]:null;
     s.innerHTML=`<h2>Playground</h2>
+      <div id="newHere"><b>New to design patterns?</b> The guide explains the boxes, the wires and SOLID from zero. <button class="small primary" onclick="openGuide()">Open the guide</button></div>
       <div id="brief">Free canvas. Wire anything.<div class="muted">Load a canonical pattern from the header dropdown to study its shape — the edge set <i>is</i> the pattern. Then try rebuilding it from memory in <b>Build tasks</b>.</div></div>
       ${p?patternBriefHTML(p):''}
       <div id="findings"></div><div id="successBox"></div>`;
@@ -1467,16 +1864,20 @@ function buildSide(){
     }
   }
 }
+const solidChips=p=>[...p.solid].map(k=>{ const r=SOLID.find(x=>x.k===k); return `<span class="solid" title="${r.name} — ${r.plain}">${k}</span>`; }).join('');
 function patternBriefHTML(p, hideNeighbor){
   return `<div id="brief" style="margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-      <b>${p.name}</b><span class="catTag cat-${p.cat}">${famName(p.cat)}</span></div>
-    ${p.intent}
-    <div class="muted"><b style="color:var(--accent)">Trigger:</b> ${p.trigger}</div>
-    <div class="muted"><b style="color:var(--ok)">Lets you vary:</b> ${p.varies}</div>
+      <b>${p.name}</b><span class="catTag cat-${p.cat}" title="${FAMILY[p.cat]}">${famName(p.cat)}</span></div>
+    <div class="plain"><b>In plain words:</b> ${p.plain}</div>
+    <div class="muted"><b style="color:var(--warn)">Without it:</b> ${p.pain}</div>
+    <div class="muted"><b>Textbook definition:</b> ${p.intent}</div>
+    <div class="muted"><b style="color:var(--accent)">Trigger</b> (when to reach for it): ${p.trigger}</div>
+    <div class="muted"><b style="color:var(--ok)">Lets you vary</b> (what you can then change freely): ${p.varies}</div>
     ${p.ex?`<div class="muted"><b style="color:#d2a8ff">Real uses:</b> ${p.ex.join(' · ')}</div>`:''}
-    ${EXAMPLES[p.id]?`<div class="muted"><b style="color:#39c5cf">Canonical:</b> ${EXAMPLES[p.id].ex} — ${EXAMPLES[p.id].story}</div>`:''}
-    ${hideNeighbor?'' :`<div class="muted"><b style="color:var(--pick)">≠ neighbor:</b> ${p.neighbor}</div>`}
+    ${EXAMPLES[p.id]?`<div class="muted"><b style="color:#39c5cf">Canonical</b> (worked example): ${EXAMPLES[p.id].ex} — ${EXAMPLES[p.id].story}</div>`:''}
+    <div class="muted"><b style="color:#f2cc60">SOLID:</b> ${solidChips(p)}${p.why}</div>
+    ${hideNeighbor?'' :`<div class="muted"><b style="color:var(--pick)">≠ neighbor</b> (easily confused with): ${p.neighbor}</div>`}
   </div>`;
 }
 
@@ -2457,10 +2858,10 @@ function defaultArg(t){
 }
 function retTypeFor(n,m){
   if(m.ret) return javaType(m.ret);
-  if(/^(create|make|build)/i.test(m.name)){
-    const cr=outEdgesOf(n).find(e=>e.verb==='creates'&&nodeById(e.dst));
-    if(cr) return nodeName(nodeById(cr.dst));
-  }
+  const made=(m.ops||[]).find(o=>o.op==='create'&&o.cls);          // its graph returns a new object → that is its type
+  if(made) return made.cls;
+  const cr=outEdgesOf(n).find(e=>e.verb==='creates'&&nodeById(e.dst)&&drives(n,e,m,/^(create|make|build)/i));
+  if(cr) return nodeName(nodeById(cr.dst));
   const g=m.name.match(/^get([A-Z]\w*)$/);
   if(g){ const hit=nodes.find(nn=>nodeName(nn)===g[1]); if(hit) return nodeName(hit); }
   return 'void';
@@ -2491,12 +2892,16 @@ function autoInit(t){
   const hit=nodes.find(nn=>nodeName(nn)===t);
   return hit?initFor(hit):null;
 }
+/* Member pins anchor behavior (no name guessing): a wire dragged from a field's
+   pin is carried by THAT field; one dragged from a method's pin drives THAT method. */
+function pinField(n,e){ return e.pin && parsedMembers(n).some(m=>m&&m.kind==='field'&&m.name===e.pin) ? e.pin : null; }
+function drives(n,e,m,re){ return nodeHasMethod(n,e.pin) ? e.pin===m.name : re.test(m.name); }
 /* fields implied by the outgoing structural edges, unless already declared */
 function edgeFields(n, declared){
   const out=[];
   const has=nm=>declared.some(d=>d.name===nm)||out.some(d=>d.name===nm);
   for(const e of outEdgesOf(n)){
-    const t=nodeById(e.dst); if(!t||t.kind==='client') continue;
+    const t=nodeById(e.dst); if(!t||t.kind==='client'||pinField(n,e)) continue;   // a pinned field is already declared
     const T=nodeName(t), f=lc(T);
     if(e.verb==='delegates' && !has(f)) out.push({kind:'field', name:f, type:T, vis:'private', via:e.id, note:'delegation target'});
     if(e.verb==='wraps' && !has(f))     out.push({kind:'field', name:f, type:T, vis:'private', via:e.id, note:'the wrapped '+T});
@@ -2510,32 +2915,37 @@ function edgeFields(n, declared){
 }
 
 /* method body → ops: explicit { … } > edge-derived behavior > trace stub */
+const ENDS=o=>o.op==='ret'||o.op==='create'||(o.op==='forward'&&o.returns)||(o.op==='raw'&&/^\s*return\b/.test(o.code));
 function deriveBody(n,m,ret,params){
+  if(m.ops) return ret!=='void' && !m.ops.some(ENDS)               // the method's own graph; a value-returning one still owes its return
+    ? [...m.ops, {op:'ret', value:defaultValue(ret,n,m), stub:true}] : m.ops;
   if(m.body) return [{op:'raw', code:m.body}];
   const args=params.map(p=>p.name);
   for(const e of outEdgesOf(n)){
     const t=nodeById(e.dst); if(!t||t.kind==='client') continue;
-    const T=nodeName(t), f=lc(T);
+    const T=nodeName(t), own=pinField(n,e), f=own||lc(T);
     if((e.verb==='delegates'||e.verb==='wraps') && nodeHasMethod(t,m.name))
       return [{op:'forward', field:f, method:m.name, args, returns:ret!=='void', via:e.id,
                note:e.verb==='wraps'?'forward to the wrapped '+T:'delegate to '+T}];
-    if(e.verb==='notifies' && /^(notify|set|publish|fire|broadcast|change)/i.test(m.name)){
+    if(e.verb==='notifies' && drives(n,e,m,/^(notify|set|publish|fire|broadcast|change)/i)){
       const um=nodeMethods(t)[0];
-      if(um) return [{op:'broadcast', field:f+'s', of:T, method:um.name, via:e.id,
+      if(um) return [{op:'broadcast', field:own||f+'s', of:T, method:um.name, via:e.id,
                       args:paramList(um.params).map(p=>defaultArg(p.type)), note:'one-way broadcast'}];
     }
-    if(e.verb==='creates' && /^(create|make|build)/i.test(m.name)){
+    if(e.verb==='creates' && drives(n,e,m,/^(create|make|build)/i)){
       const init=initFor(t);
       if(init) return [{op:'create', expr:init, via:e.id, note:'this class decides the concrete type'}];
     }
   }
-  if(ret==='void') return [{op:'print', text:nodeName(n)+'.'+m.name, note:'TODO: real behavior'}];
-  return [{op:'ret', value:defaultValue(ret,n,m)}];
+  if(ret==='void') return [{op:'print', text:nodeName(n)+'.'+m.name, note:'TODO: real behavior', stub:true}];
+  return [{op:'ret', value:defaultValue(ret,n,m), stub:true}];
 }
 
 /* ---------- model builders: nodes + edges → typed classes + main ---------- */
 function buildField(n,f){
+  const pe=!f.type && outEdgesOf(n).find(e=>e.pin===f.name&&FIELD_VERBS[e.verb]&&nodeById(e.dst));   // untyped field wired from its pin → the target's type
   const type=f.type?javaType(f.type)
+            :pe?(MANY_VERBS[pe.verb]?'List<'+nodeName(nodeById(pe.dst))+'>':nodeName(nodeById(pe.dst)))
                    :(()=>{ const hit=nodes.find(nn=>ident(displayOf(nn).name).toLowerCase()===f.name.toLowerCase());
                            return hit?nodeName(hit):'String'; })();
   return {name:f.name, type, vis:f.vis==null?'private':f.vis, isStatic:!!f.isStatic, isFinal:!!f.isFinal,
@@ -2702,14 +3112,24 @@ function javaProgramText(){
    (class Main first, so `java file.java` runs it), one building block per
    participant on canvas — your own authored members win over the canonical
    block — and builder output for extras. */
-function genPatternCode(p){
+function patternModel(p){
   const ex=concrete && EXAMPLES[p.id];
   const N={};
   p.roles.forEach(([r])=>{
     const node=nodes.find(n=>n.role===r);
     N[r]=ident(node ? displayOf(node).name : (ex&&ex.map[r] ? ex.map[r][0] : r));
   });
-  const pm=instantiatePattern(p.id, N, ex&&ex.renames);
+  return {ex, N, pm:instantiatePattern(p.id, N, ex&&ex.renames)};
+}
+/* the pattern-model class a node is emitted from, or null when the Java builder compiles it */
+function canonClass(n){
+  const p=curTask&&PAT[curTask.patternId];
+  if(!p || !PATTERN_MODELS[p.id]) return null;
+  const {ex, pm}=patternModel(p);
+  return (n.customMembers && !(ex&&ex.map[n.role])) ? null : (pm.classes[n.role]||null);
+}
+function genPatternCode(p){
+  const {ex, N, pm}=patternModel(p);
   const blocks=[], missing=[];
   for(const role of pm.order){
     const node=nodes.find(n=>n.role===role);
@@ -2748,6 +3168,138 @@ function genCode(){
 }
 
 /* =====================================================================
+   METHOD GRAPH — Blueprint's function graph for one method body.
+   Double-click a method on the class graph: the canvas shows its body as
+   action cards chained by white execution pins, left to right. The cards
+   ARE the op algebra the emitter already speaks (forward, broadcast,
+   create, ret, print, raw …), stored on the member as m.ops — so the
+   graph is the body, and the Java drawer follows every edit. A canonical
+   participant of a loaded reference shows its pattern-model body
+   read-only; without a graph of its own a method shows what the wires
+   derive (dashed = placeholder).
+   ===================================================================== */
+const OPC={forward:['Call','#1f6feb'], broadcast:['For Each','#6e7681'], create:['Return New','#238636'], ret:['Return','#238636'],
+           setState:['Set State','#b62324'], guardLazy:['Lazy Init','#bb6a1c'], print:['Print','#8957e5'], raw:['Java','#3d444d'], comment:['Note','#3d444d']};
+function openBody(n, name){
+  if(body) return;
+  hidePopover(); sel=null;
+  body={nid:n.id, name, sel:null, back:view}; view={x:40, y:110, k:1};
+  buildPalette(); render(); fitView();
+}
+function closeBody(){
+  if(!body) return;
+  view=body.back; body=null; hidePopover(); buildPalette(); render();
+}
+$('#crumbBack').onclick=closeBody;
+function bodyOf(n, name){
+  const m=n && nodeMethods(n).find(x=>x.name===name);
+  if(!m) return null;
+  const cc=canonClass(n);
+  if(cc){ const cm=cc.methods.find(x=>x.name===name);
+          return {m, locked:true, ops:(cm&&cm.body)||[], params:cm?cm.params:paramList(m.params), ret:cm?cm.ret:'void'}; }
+  const bm=buildMethod(n,m);
+  return {m, locked:false, ops:bm.body||[], params:bm.params, ret:bm.ret};
+}
+/* every edit goes through here: the first one turns the derived body into the method's own graph */
+function editOps(fn){
+  const n=nodeById(body.nid), b=bodyOf(n, body.name);
+  if(!b || b.locked) return;
+  if(!b.m.ops) b.m.ops=b.ops.filter(o=>!o.stub).map(o=>({...o}));
+  fn(b.m.ops); n.customMembers=true; render();
+}
+/* What can run here — Blueprint's context-sensitive action list: calls on the
+   class's fields, the method's parameters and `this`; loops over list fields;
+   object creation; field assignment; and the typed text as print / return / Java. */
+function bodyActions(n, m, q, atEnd){
+  const t=q.trim(), s=t.toLowerCase(), me=nodeName(n), ret=retTypeFor(n,m), own=paramList(m.params), out=[];
+  const fields=buildClass(n).fields;                               // typed, including the ones wires imply
+  const cls=T=>nodes.find(x=>x.kind!=='client'&&nodeName(x)===T);
+  const args=tm=>paramList(tm.params).map(p=>own.some(x=>x.name===p.name)?p.name:p.type===me?'this':defaultArg(p.type));
+  const add=(grp,label,op)=>{ if((grp+' '+label).toLowerCase().includes(s) && (atEnd||!ENDS(op))) out.push({grp, label, op, color:OPC[op.op][1]}); };
+  for(const [v,type] of [...fields.map(f=>[f.name,f.type]), ...own.map(p=>[p.name,p.type]), ['this',me]]){
+    const many=type.match(/^(?:List|Set)<(.+)>$/), tn=cls(many?many[1]:type);
+    if(!tn) continue;
+    for(const tm of nodeMethods(tn)){
+      if(tn===n && tm.name===m.name) continue;                     // no accidental recursion
+      const a=args(tm), sig=tm.name+'('+a.join(', ')+')';
+      if(many){ add('For each in '+v, 'o.'+sig, {op:'broadcast', of:many[1], field:v, method:tm.name, args:a}); continue; }
+      add('Call on '+v, v+'.'+sig, {op:'forward', field:v, method:tm.name, args:a, returns:false});
+      if(ret!=='void') add('Call on '+v, 'return '+v+'.'+sig, {op:'forward', field:v, method:tm.name, args:a, returns:true});
+    }
+  }
+  for(const f of fields){
+    for(const p of own) if(p.type===f.type) add('Set '+f.name, f.name+' = '+p.name, {op:'raw', code:'this.'+f.name+' = '+p.name+';', label:'Set'});
+    const ft=cls(f.type);
+    for(const x of nodes) if(ft && x.kind==='class' && (x===ft || edges.some(e=>e.src===x.id&&e.dst===ft.id&&INHERIT(e.verb))))
+      add('Set '+f.name, f.name+' = new '+nodeName(x)+'()', {op:'raw', code:'this.'+f.name+' = new '+nodeName(x)+'();', label:'Set'});
+  }
+  if(m.ret!=='void') for(const x of nodes) if(x.kind==='class')
+    add('Create', 'return new '+nodeName(x)+'()', {op:'create', expr:'new '+nodeName(x)+'()', cls:nodeName(x)});
+  // the typed text itself is a payload — no extra dialog
+  const text=[{grp:'From your text', label:'Print “'+(t||me+'.'+m.name)+'”', color:OPC.print[1], op:{op:'print', text:(t||me+'.'+m.name).replace(/["\\]/g,'\\$&')}}];
+  if(t){
+    const java={grp:'From your text', label:'Java: '+t, color:OPC.raw[1], op:{op:'raw', code:t}};
+    /[;=(]/.test(t) ? text.unshift(java) : text.push(java);        // looks like code → Java first
+    if(ret!=='void' && atEnd) text.push({grp:'From your text', label:'Return '+t, color:OPC.ret[1], op:{op:'ret', value:t}});
+  }
+  return [...out, ...text.filter(it=>atEnd||!ENDS(it.op))];
+}
+function showBodyMenu(x,y,at){
+  const n=nodeById(body.nid), b=bodyOf(n, body.name);
+  if(!b || b.locked) return;
+  const real=b.ops.filter(o=>!o.stub);
+  if(at==null || at>real.length) at=real.length;
+  if(at===real.length && at && ENDS(real[at-1])) at--;             // nothing runs after a return
+  searchMenu(x, y, q=>bodyActions(n, b.m, q, at===real.length), it=>editOps(ops=>ops.splice(at,0,it.op)), 'no match');
+}
+function renderBody(){
+  const n=nodeById(body.nid), b=bodyOf(n, body.name);
+  if(!b){ closeBody(); return; }
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const clip=t=>t.length>60?t.slice(0,59)+'…':t;
+  const cards=[{title:body.name+'()', fill:`url(#hd-${n.kind})`, out:true,
+                rows:[...b.params.map(p=>p.name+': '+p.type), ...(b.ret!=='void'?['returns '+b.ret]:[])]},
+    ...b.ops.map((o,i)=>({i, stub:o.stub, out:!ENDS(o), fill:(OPC[o.op]||OPC.raw)[1],
+      title:o.label||(o.op==='forward'&&o.returns?'Return Call':(OPC[o.op]||['?'])[0]),
+      note:o.stub?'placeholder — add your own action':o.note,
+      rows:o.op==='forward'?['target  '+o.field, o.method+'('+o.args.join(', ')+')']
+          :o.op==='broadcast'?['each '+o.of+' o in '+o.field, 'o.'+o.method+'('+o.args.join(', ')+')']
+          :emitStmtCore(o).code.split('\n')}))];
+  let x=0, wires='', html='';
+  cards.forEach((c,k)=>{
+    const lines=[...c.rows, ...(c.note?['// '+c.note]:[])].map(clip);
+    c.x=x; c.w=Math.max(150, Math.max(c.title.length, ...lines.map(l=>l.length))*6.1+30);
+    x+=c.w+64;
+    const prev=cards[k-1], pin='d="M-4,-4 h4 l4,4 l-4,4 h-4 z"';
+    if(prev && prev.out) wires+=`<path d="M ${prev.x+prev.w} 34 L ${c.x} 34" stroke="#e6edf3" stroke-width="2.4" fill="none"/>`;
+    html+=`<g class="op${c.stub?' auto':''}${c.i!=null&&body.sel===c.i?' selected':''}" data-i="${c.i??''}" transform="translate(${c.x},0)">
+      <rect class="body" width="${c.w}" height="${46+lines.length*15}" rx="8"/>
+      <path d="M0,8 a8,8 0 0 1 8,-8 h${c.w-16} a8,8 0 0 1 8,8 v14 h-${c.w} z" fill="${c.fill}"/>
+      <text class="title" x="10" y="16">${esc(c.title)}</text>
+      ${lines.map((l,j)=>`<text class="mem${j>=c.rows.length?' use':''}" x="14" y="${56+j*15}">${esc(l)}</text>`).join('')}
+      ${prev?`<path class="xpin${prev.out?' on':''}" transform="translate(0,34)" ${pin}/>`:''}
+      ${c.out?`<path class="xpin out${cards[k+1]?' on':''}" data-i="${c.i??-1}" data-x="${c.x+c.w}" transform="translate(${c.w},34)" ${pin}/>`:''}
+    </g>`;
+  });
+  body.w=x;
+  edgesG.innerHTML=wires; nodesG.innerHTML=html;
+  $('#crumbTxt').innerHTML=`<b>${esc(displayOf(n).name)}</b> ▸ ${esc(body.name)}() &nbsp;·&nbsp; `
+    +(b.locked?'reference body — read-only (edit the class’s members to author your own)'
+              :'right-click = add action · drag ▷ = insert after · Del = remove · Esc = back');
+  // the drawer keeps compiling — light up the lines this graph produces
+  genCode();
+  const pre=$('#codePre'), L=lastCode.split('\n'), blk=classBlockOf(L, nodeName(n));
+  if(!blk) return;
+  const head=new RegExp('^  (?!//)\\S.*\\b'+body.name+'\\(');
+  let i=blk[0]+1; while(i<=blk[1] && !head.test(L[i])) i++;
+  if(i>blk[1]) return;
+  let j=i; if(/\{\s*(\/\/.*)?$/.test(L[i])) while(j<blk[1] && L[j]!=='  }') j++;
+  for(let k=i;k<=j;k++){ const el=pre.querySelector(`.cl[data-l="${k}"]`); if(el) el.classList.add('hot'); }
+  const first=pre.querySelector('.cl.hot');
+  if(first && drawerEl.classList.contains('open') && !drawerEl.classList.contains('seqmode')) first.scrollIntoView({block:'center'});
+}
+
+/* =====================================================================
    EXPLAIN MODE (DESIGN.md phase 5) — hover an edge, see the Java it
    produces; hover a code line, see its edge. Anchors are resolved
    against the emitted text: inheritance → the class declaration line,
@@ -2782,7 +3334,7 @@ function edgeCodeLines(e){
   else if(e.verb==='switches') scan(/\.setState\(new /);
   else if(e.verb==='clones') scan(/\bclone\s*\(/);
   else if(e.verb==='visits') scan(/\bvisit\w*\s*\(/);
-  else scan(new RegExp('\\b'+B+'\\b|\\b'+fb+'s?\\s*\\.'));   // field of the target's type + calls through it
+  else scan(new RegExp('\\b'+B+'\\b|\\b('+fb+'s?'+(e.pin?'|'+e.pin:'')+')\\s*\\.'));   // field of the target's type + calls through it
   return [...new Set(hits)];
 }
 function highlightEdgeCode(eid, on){
@@ -3029,8 +3581,8 @@ function answerQuiz(pid){
   renderQuiz();
   const fb=$('#quizFeedback');
   if(fb) fb.innerHTML = ok
-    ? `<div class="finding f-ok" style="margin-top:8px"><span class="ic">✓</span><span><b>${p.name}.</b> ${p.intent}<br><span style="color:var(--muted)">Real uses: ${p.ex.join(' · ')}</span></span></div>`
-    : `<div class="finding f-extra" style="margin-top:8px"><span class="ic">✕</span><span>Not ${chosen.name} — its trigger is “${chosen.trigger}”.<br><b>${p.name}</b> fits: ${p.trigger}.<br><span style="color:var(--muted)">${p.neighbor}</span></span></div>`;
+    ? `<div class="finding f-ok" style="margin-top:8px"><span class="ic">✓</span><span><b>${p.name}.</b> ${p.plain}<br><span style="color:var(--muted)">${p.intent}</span><br><span style="color:var(--muted)">Real uses: ${p.ex.join(' · ')}</span></span></div>`
+    : `<div class="finding f-extra" style="margin-top:8px"><span class="ic">✕</span><span>Not ${chosen.name} — its trigger is “${chosen.trigger}”.<br><b>${p.name}</b> fits: ${p.trigger}. In plain words: ${p.plain}<br><span style="color:var(--muted)">${p.neighbor}</span></span></div>`;
   // highlight chosen buttons
   document.querySelectorAll('.qc').forEach(b=>{
     if(b.dataset.p===quiz.cur) b.classList.add('right');
@@ -3134,13 +3686,14 @@ window.PG={
   get nodes(){return nodes}, get edges(){return edges}, get mode(){return mode},
   get curTask(){return curTask}, get view(){return view}, get progress(){return progress},
   get quiz(){return quiz},
-  PATTERNS, PAT, VERB, SEQ, FIXTASKS, EXAMPLES, PATTERN_MODELS, instantiatePattern,
+  PATTERNS, PAT, VERB, VERBS, KINDS, SOLID, SEQ, FIXTASKS, EXAMPLES, PATTERN_MODELS, instantiatePattern,
   get concrete(){return concrete},
   addNode, addEdge, removeEdge, loadGraph, clearGraph, checkGraph, loadSolution,
   startBuild, startFix, startRename, render, fitView, seqSVG,
   parseMember, parseMembers, parsedMembers, normalizeMembers, javaClassText, javaProgramText,
   buildModel, buildClass, emitJava, emitClass,
-  applyVerb, unapplyVerb, deriveEdges,
+  applyVerb, unapplyVerb, deriveEdges, stampPattern, showActionMenu,
+  get body(){return body}, openBody, closeBody, bodyOf, openGuide, closeGuide,
   edgeCodeLines, memberFindings, sabotageMember,
 };
 

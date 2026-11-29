@@ -168,6 +168,36 @@ highlighting. `emitTS` / `emitPython` can walk the same ops later.
 (nodes + structured members + refs/rels); edges, Java, compartments,
 checks, and drills are all projections of it.
 
+## Blueprint pins (2026-11-29)
+
+The editor builds like Unreal Engine Blueprints: every field and method row
+is a pin, and a derived edge carries `pin` — the name of the member row it
+was wired from (a `rel`-tagged member is its own pin; rel records store
+`{verb, to, pin}`). The pin is what anchors behavior, replacing name
+conventions where it exists: `pinField()` makes a field-pin wire use that
+declared field (and type it, if untyped), `drives()` makes a method-pin
+`creates` / `notifies` wire produce that method's body. Unpinned edges —
+every canonical pattern — keep the conventions, so the 46 golden variants
+are untouched. Pins filter verbs by kind (`FIELD_VERBS`, `METHOD_VERBS`,
+`INHERIT_VERBS`); edge identity stays `src|verb|dst`.
+
+### Method graphs
+
+A method's body is editable as a Blueprint function graph. The graph is
+not a second model: its cards are the `Op` algebra, stored on the member
+as `m.ops`, and `deriveBody()` returns them before anything else (adding
+the default `return` a value-returning method still owes). Precedence for
+a body: `m.ops` (authored graph) > `{ … }` in the member line > what the
+wires derive > trace stub (`stub: true`, drawn dashed). The first edit
+copies the derived body into `m.ops`, so a wire-derived forward becomes an
+ordinary card. `canonClass()` decides editability: a node still emitted
+from `PATTERN_MODELS` shows that model body read-only.
+
+Flow is one linear chain (list order = execution order); branching and
+loops with bodies stay inside `raw` cards. Call arguments are filled
+automatically (same-named parameter, `this`, or a default) and are not
+editable per pin yet.
+
 ## Decisions taken
 
 - **Edge-first gestures stay.** The "a pattern IS its typed edge set" pedagogy

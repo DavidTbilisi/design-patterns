@@ -650,6 +650,285 @@ test('progress survives a reload', async ()=>{
   eq(w.PG.progress['build:singleton'], 1, 'progress object restored');
 });
 
+/* ---- Blueprint-style building: action menu, member pins, pattern stamps ---- */
+function freeCanvas(w){
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  const v=w.PG.view; v.x=20; v.y=20; v.k=1; w.PG.render();
+}
+function menuPick(w, query){   // type into the open action menu, Enter picks the first match
+  const q=w.document.querySelector('#popover.am #amQ');
+  assert(q, 'action menu open');
+  q.value=query; q.dispatchEvent(new w.Event('input'));
+  q.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+}
+function dragWire(w, pinEl, from, to){
+  const svg=w.document.getElementById('svg');
+  fire(w, pinEl, 'pointerdown', from[0], from[1]);
+  fire(w, svg, 'pointermove', to[0], to[1]);
+  fire(w, svg, 'pointerup', to[0], to[1]);
+}
+function authored(w, name, kind, x, y, members){
+  const n=w.PG.addNode(name, kind, x, y, name);
+  n.members=w.PG.parseMembers(members); n.customMembers=true; w.PG.render();
+  return n;
+}
+
+test('blueprint: right-click opens the searchable action menu and spawns the pick at the cursor', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const svg=w.document.getElementById('svg'), r=svg.getBoundingClientRect();
+  svg.dispatchEvent(new w.MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.left+300, clientY:r.top+200}));
+  eq(w.document.getElementById('popover').style.display, 'block', 'action menu visible');
+  menuPick(w, 'observer subject');
+  eq(w.PG.nodes.length, 1, 'one node spawned');
+  const n=w.PG.nodes[0];
+  eq(n.role, 'Subject', 'picked role');
+  assert(n.members.some(m=>m.name==='observers'), 'members come from the picked pattern (Observer, not Proxy): '+n.members.map(m=>m.raw).join(' | '));
+  assert(Math.abs(n.x-280)<1 && Math.abs(n.y-180)<1, `spawned under the cursor (got ${n.x},${n.y})`);
+  eq(w.document.getElementById('popover').style.display, 'none', 'menu closes after the pick');
+});
+
+test('blueprint: dropping a wire on empty space spawns the target node and wires it', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const a=authored(w, 'Boss', 'class', 60, 120, ['+ work(): String']);
+  const port=w.document.querySelector(`circle.port.out[data-nid="${a.id}"]`);
+  dragWire(w, port, nodePoint(w, a, a.w, 38), nodePoint(w, a, a.w+400, 200));
+  menuPick(w, 'generic interface');
+  eq(w.PG.nodes.length, 2, 'target node spawned from the dropped wire');
+  const pop=w.document.getElementById('popover');
+  assert(pop.style.display==='block' && !pop.classList.contains('am'), 'wire continues into the verb list');
+  pop.querySelector('.vp[data-v="delegates"]').click();
+  eq(w.PG.edges.length, 1, 'edge created');
+  eq(w.PG.edges[0].src, a.id, 'wire starts at the dragged node');
+  eq(w.PG.nodes.find(n=>n.id===w.PG.edges[0].dst).kind, 'interface', 'wire ends at the spawned node');
+});
+
+test('blueprint: a field pin offers only reference verbs, and the wire leaves from that field row', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const boss=authored(w, 'Boss', 'class', 60, 120, ['+ work(): String', '- helper']);
+  const worker=authored(w, 'Worker', 'class', 560, 120, ['+ work(): String']);
+  const pin=w.document.querySelector(`.port.mpin[data-nid="${boss.id}"][data-pin="helper"]`);
+  assert(pin, 'field row has its own pin');
+  dragWire(w, pin, nodePoint(w, boss, boss.w, 71), nodePoint(w, worker, worker.w/2, 20));
+  const pop=w.document.getElementById('popover');
+  assert(pop.querySelector('.vp[data-v="delegates"]'), 'reference verbs offered');
+  assert(!pop.querySelector('.vp[data-v="creates"]') && !pop.querySelector('.vp[data-v="extends"]'), 'verb list filtered by pin type');
+  pop.querySelector('.vp[data-v="delegates"]').click();
+  eq(w.PG.edges[0].pin, 'helper', 'edge remembers its pin');
+  eq(boss.members.length, 2, 'the pinned field carries the relation — no second field materialized');
+  const d=w.document.querySelector('#edgesG path').getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+  assert(Math.abs(d[0]-(boss.x+boss.w))<1 && Math.abs(d[1]-(boss.y+71))<1, `wire starts at the field row (got ${d[0]},${d[1]})`);
+  assert(w.document.querySelector(`.port.mpin.on[data-pin="helper"]`), 'wired pin is filled');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(txt.includes('private Worker helper = new Worker();'), 'untyped pinned field takes the target type');
+  assert(txt.includes('return helper.work();'), 'forwarding goes through the pinned field');
+  assert(!txt.includes('worker.work()'), 'no second, name-guessed field');
+});
+
+test('blueprint: a method pin offers only action verbs, and drives that method in the Java', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const sp=authored(w, 'Spawner', 'class', 60, 120, ['+ spawn()', '+ summon()']);
+  const enemy=authored(w, 'Enemy', 'class', 560, 80, ['+ roar()']);
+  const boss=authored(w, 'Dragon', 'class', 560, 260, ['+ roar()']);
+  const wire=(name, row, target)=>{
+    const pin=w.document.querySelector(`.port.mpin.exec[data-nid="${sp.id}"][data-pin="${name}"]`);
+    assert(pin, name+'() has an exec pin');
+    dragWire(w, pin, nodePoint(w, sp, sp.w, 56+row*15), nodePoint(w, target, target.w/2, 20));
+    const pop=w.document.getElementById('popover');
+    assert(!pop.querySelector('.vp[data-v="delegates"]'), 'reference verbs are not offered on a method pin');
+    pop.querySelector('.vp[data-v="creates"]').click();
+  };
+  wire('spawn', 0, enemy); wire('summon', 1, boss);
+  eq(w.PG.edges.map(e=>e.pin).join(','), 'spawn,summon', 'each edge remembers its method pin');
+  const txt=w.document.getElementById('codePre').textContent;
+  assert(/public Enemy spawn\(\) \{\s*return new Enemy\(\);/.test(txt), 'spawn() creates the Enemy it is wired to');
+  assert(/public Dragon summon\(\) \{\s*return new Dragon\(\);/.test(txt), 'summon() creates the Dragon it is wired to');
+});
+
+test('blueprint: whole patterns stamp side by side without clearing the canvas', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const svg=w.document.getElementById('svg'), r=svg.getBoundingClientRect();
+  svg.dispatchEvent(new w.MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.left+60, clientY:r.top+60}));
+  menuPick(w, 'whole state');
+  const st=w.PG.PAT['state'], sg=w.PG.PAT['strategy'];
+  eq(w.PG.nodes.length, st.roles.length, 'state stamped from the menu');
+  eq(w.PG.curTask.patternId, 'state', 'a stamp on an empty canvas is the reference itself');
+  w.PG.stampPattern('strategy', 1200, 40);
+  eq(w.PG.nodes.length, st.roles.length+sg.roles.length, 'second pattern added, first one kept');
+  eq(w.PG.edges.length, st.edges.length+sg.edges.length, 'both edge sets wired');
+  eq(w.PG.curTask, null, 'two patterns on one canvas = free playground');
+  const ctx2=w.PG.nodes.find(n=>n.name==='Context 2');
+  assert(ctx2 && ctx2.members.some(m=>m.name==='strategy'), 'colliding role gets a fresh name and its own pattern’s members');
+  eq(byRole(w, 'Context').members.filter(m=>m.kind==='field').length, 1, 'stamping adds no duplicate fields');
+});
+
+/* ---- method graph: a method body built from action nodes ---- */
+function doubleTap(w, n, dx, dy){
+  const svg=w.document.getElementById('svg'), [x, y]=nodePoint(w, n, dx, dy);
+  for(let i=0;i<2;i++){ fire(w, w.document.querySelector(`.node[data-nid="${n.id}"]`), 'pointerdown', x, y); fire(w, svg, 'pointerup', x, y); }
+}
+function bodyMenu(w, query){   // right-click the method graph, Enter picks the first match
+  const svg=w.document.getElementById('svg'), r=svg.getBoundingClientRect();
+  svg.dispatchEvent(new w.MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.left+400, clientY:r.top+300}));
+  menuPick(w, query);
+}
+const javaOf=w=>w.document.getElementById('codePre').textContent;
+const cardsOf=w=>[...w.document.querySelectorAll('.op')].map(g=>g.textContent.replace(/\s+/g,' ').trim());
+const key=(w, k)=>w.document.dispatchEvent(new w.KeyboardEvent('keydown', {key:k, bubbles:true}));
+
+test('method graph: double-clicking a method opens its graph; Esc returns to the class graph', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const boss=authored(w, 'Boss', 'class', 60, 120, ['- helper: Worker', '+ work(): String']);
+  authored(w, 'Worker', 'class', 560, 120, ['+ work(): String']);
+  doubleTap(w, boss, boss.w/2, 56);                       // a field row still edits the members as text
+  const ta=w.document.getElementById('memberBox');
+  assert(ta && !w.PG.body, 'field row opens the text editor, not a graph');
+  ta.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+  doubleTap(w, boss, boss.w/2, 71);                       // the method row
+  assert(w.PG.body && w.PG.body.name==='work', 'method graph open for work()');
+  eq(w.document.querySelectorAll('.node').length, 0, 'class graph is hidden');
+  eq(w.document.querySelectorAll('.op').length, 2, 'entry card + the derived body');
+  assert(w.document.querySelector('.op.auto'), 'a body nobody authored shows as a placeholder');
+  const crumb=w.document.getElementById('crumb');
+  assert(crumb.style.display==='flex' && crumb.textContent.includes('Boss'), 'breadcrumb names the class: '+crumb.textContent);
+  key(w, 'Escape');
+  eq(w.PG.body, null, 'Esc leaves the method graph');
+  eq(w.document.querySelectorAll('.node').length, 2, 'class graph is back');
+  eq(w.PG.view.x, 20, 'class-graph view restored');
+});
+
+test('method graph: actions picked from the context menu become the method body', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const boss=authored(w, 'Boss', 'class', 60, 120, ['- helper: Worker', '+ work(): String']);
+  authored(w, 'Worker', 'class', 560, 120, ['+ work(): String']);
+  w.PG.openBody(boss, 'work');
+  bodyMenu(w, 'return helper.work');
+  assert(javaOf(w).includes('return helper.work();'), 'the call card is the Java body: '+javaOf(w));
+  assert(cardsOf(w).some(t=>t.startsWith('Return Call') && t.includes('helper')), 'card shows target and function: '+cardsOf(w).join(' | '));
+  assert(!w.document.querySelector('.op.auto'), 'placeholder return is gone once the graph returns');
+  eq(boss.members.find(m=>m.name==='work').ops.length, 1, 'the graph is stored on the method');
+  w.PG.closeBody();
+  const log=authored(w, 'Logger', 'class', 60, 360, ['+ log(msg: String)']);
+  w.PG.openBody(log, 'log');
+  bodyMenu(w, 'hello');                                   // plain text → Print
+  bodyMenu(w, 'int n = msg.length();');                   // looks like code → Java statement
+  const pin=w.document.querySelector('.xpin.out[data-i="-1"]');   // the entry card's exec pin
+  assert(pin, 'entry card has an exec-out pin');
+  dragWire(w, pin, [300, 300], [420, 420]);
+  menuPick(w, 'first');                                   // inserted right after the entry
+  assert(/println\("first"\);\s+System\.out\.println\("hello"\);\s+int n = msg\.length\(\);/.test(javaOf(w)),
+    'statements run in graph order: '+javaOf(w));
+  assert(w.document.querySelector('#codePre .cl.hot'), 'the open method is highlighted in the Java drawer');
+});
+
+test('method graph: Del removes the selected action; editing members as text keeps the graph', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const log=authored(w, 'Logger', 'class', 60, 120, ['+ log(msg: String)']);
+  w.PG.openBody(log, 'log');
+  bodyMenu(w, 'hello'); bodyMenu(w, 'int n = msg.length();');
+  fire(w, w.document.querySelector('.op[data-i="0"]'), 'pointerdown', 10, 10);
+  assert(w.document.querySelector('.op.selected[data-i="0"]'), 'clicked action is selected');
+  key(w, 'Delete');
+  eq(log.members[0].ops.length, 1, 'selected action removed');
+  assert(!javaOf(w).includes('println("hello")'), 'removed action left the Java');
+  w.PG.closeBody();
+  fire(w, w.document.querySelector(`.addMem[data-nid="${log.id}"]`), 'pointerdown', 10, 10);
+  w.document.querySelector('#popover #mbText').click();   // every row is a method → the ＋ builder is the door to the text editor
+  const ta=w.document.getElementById('memberBox');
+  assert(ta, 'text editor reachable from the member builder');
+  ta.value='+ log(msg: String)\n+ flush()';
+  ta.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Enter', ctrlKey:true, bubbles:true}));
+  eq(log.members.length, 2, 'member added as text');
+  assert(javaOf(w).includes('int n = msg.length();'), 'log() kept its graph through the text edit');
+});
+
+test('method graph: list fields offer For Each; a factory method returns what it creates', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const subj=authored(w, 'Feed', 'class', 60, 120, ['- observers: Observer[]', '+ publish()']);
+  authored(w, 'Observer', 'interface', 560, 120, ['+ update()']);
+  w.PG.openBody(subj, 'publish');
+  bodyMenu(w, 'for each');
+  assert(javaOf(w).includes('for (Observer o : observers) o.update();'), 'broadcast loop from the For Each card: '+javaOf(w));
+  w.PG.closeBody();
+  const sp=authored(w, 'Spawner', 'class', 60, 360, ['+ spawn()']);
+  authored(w, 'Enemy', 'class', 560, 360, ['+ roar()']);
+  w.PG.openBody(sp, 'spawn');
+  bodyMenu(w, 'return new enemy');
+  assert(/public Enemy spawn\(\) \{\s*return new Enemy\(\);/.test(javaOf(w)), 'return type follows the created class: '+javaOf(w));
+});
+
+test('method graph: a reference participant shows its canonical body read-only', async ()=>{
+  const w=await freshFrame();                             // boot = State reference
+  const ctx=byRole(w, 'Context');
+  w.PG.openBody(ctx, 'request');
+  assert(cardsOf(w).some(t=>t.includes('handle(this)')), 'canonical body rendered as cards: '+cardsOf(w).join(' | '));
+  assert(w.PG.bodyOf(ctx, 'request').locked, 'reference bodies are locked');
+  assert(w.document.getElementById('crumb').textContent.includes('read-only'), 'breadcrumb says so');
+  const svg=w.document.getElementById('svg'), r=svg.getBoundingClientRect(), before=javaOf(w);
+  svg.dispatchEvent(new w.MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.left+400, clientY:r.top+300}));
+  assert(!w.document.querySelector('#popover.am'), 'no action menu on a locked body');
+  fire(w, w.document.querySelector('.op[data-i="0"]'), 'pointerdown', 10, 10); key(w, 'Delete');
+  eq(javaOf(w), before, 'Del leaves the canonical code untouched');
+  loadRef(w, 'observer');
+  eq(w.PG.body, null, 'loading another reference leaves the method graph');
+  eq(w.document.querySelectorAll('.node').length, w.PG.PAT['observer'].roles.length, 'class graph rendered');
+});
+
+/* ---- explanations for newcomers: plain words, SOLID, the guide ---- */
+test('explanations: every pattern, verb and kind carries plain words; SOLID tags are valid', async ()=>{
+  const w=await freshFrame();
+  const letters=w.PG.SOLID.map(r=>r.k).join('');
+  eq(letters, 'SOLID', 'the five rules, in order');
+  for(const p of w.PG.PATTERNS){
+    assert(p.plain && p.pain && p.why, p.id+' is missing plain / pain / why');
+    assert([...p.solid].every(k=>letters.includes(k)), p.id+' has an unknown SOLID letter: '+p.solid);
+  }
+  for(const v of w.PG.VERBS) assert(v.plain.includes('{B}') && v.code, v.id+' has no plain sentence or code line');
+  for(const k of Object.keys(w.PG.KINDS)) assert(w.PG.KINDS[k].plain, k+' has no plain description');
+});
+
+test('explanations: a pattern card leads with plain words, the pain it removes, and SOLID chips', async ()=>{
+  const w=await freshFrame();
+  loadRef(w, 'observer');
+  const p=w.PG.PAT['observer'], side=w.document.getElementById('side');
+  assert(side.textContent.includes('In plain words:') && side.textContent.includes(p.plain), 'plain words shown');
+  assert(side.textContent.includes('Without it:') && side.textContent.includes(p.pain), 'the pain shown');
+  assert(side.textContent.indexOf(p.plain) < side.textContent.indexOf(p.intent), 'plain words come before the textbook definition');
+  const chips=[...side.querySelectorAll('.solid')];
+  eq(chips.map(c=>c.textContent).join(''), p.solid, 'one chip per SOLID rule');
+  assert(chips[0].title.includes('Open / Closed'), 'chip explains its letter on hover: '+chips[0].title);
+  assert(w.document.querySelector('.edgeHit title').textContent.length>10, 'wires carry a plain sentence as tooltip');
+});
+
+test('explanations: the guide opens from the header, covers boxes, wires and SOLID, and links load references', async ()=>{
+  const w=await freshFrame();
+  const g=w.document.getElementById('guide');
+  w.document.getElementById('btnGuide').click();
+  eq(g.style.display, 'block', 'guide open');
+  for(const r of w.PG.SOLID) assert(g.textContent.includes(r.name), 'guide explains '+r.name);
+  for(const v of w.PG.VERBS) assert(g.textContent.includes(v.code), 'guide explains the wire “'+v.label+'”');
+  eq(g.querySelectorAll('.row a[data-ref]').length >= 23, true, 'all 23 patterns are listed as links');
+  key(w, 'Escape');
+  eq(g.style.display, 'none', 'Esc closes the guide');
+  w.document.querySelector('#newHere button').click();   // boot side panel offers it too
+  eq(g.style.display, 'block', 'side-panel button opens the guide');
+  g.querySelector('a[data-ref="strategy"]').click();
+  eq(g.style.display, 'none', 'picking a pattern closes the guide');
+  eq(w.PG.curTask.patternId, 'strategy', 'and loads that reference');
+});
+
+test('explanations: the verb list says what a relationship would mean for these two nodes', async ()=>{
+  const w=await freshFrame(); freeCanvas(w);
+  const a=authored(w, 'Boss', 'class', 60, 120, ['+ work()']);
+  const b=authored(w, 'Worker', 'class', 560, 120, ['+ work()']);
+  dragWire(w, w.document.querySelector(`circle.port.out[data-nid="${a.id}"]`), nodePoint(w, a, a.w, 38), nodePoint(w, b, b.w/2, 20));
+  const hint=w.document.getElementById('vHint');
+  assert(hint, 'verb list has a plain-words strip');
+  w.document.querySelector('#popover .vp[data-v="delegates"]').dispatchEvent(new w.MouseEvent('mouseenter'));
+  assert(hint.textContent.includes('Boss') && hint.textContent.includes('Worker') && hint.textContent.includes('hands the work over'),
+    'sentence uses the two node names: '+hint.textContent);
+  assert(hint.querySelector('code'), 'and shows a line of Java');
+});
+
 /* ---------------- runner ---------------- */
 (async ()=>{
   const out=document.getElementById('results');
