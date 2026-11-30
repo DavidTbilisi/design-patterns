@@ -96,8 +96,8 @@ header h1 span{color:var(--pick);}
 #codeDrawer .bar{height:28px; display:flex; align-items:center; gap:10px; padding:0 12px; cursor:pointer; font-size:12px; color:var(--muted); user-select:none;}
 #codeDrawer .bar:hover{color:var(--text);}
 #codePre{height:calc(100% - 28px); overflow:auto; padding:4px 14px 14px; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre;}
-#codePre .kw{color:#ff7b72;} #codePre .ty{color:#79c0ff;} #codePre .cm{color:#8b949e;} #codePre .fn{color:#d2a8ff;}
-#codePre .st{color:#a5d6ff;} #codePre .nu{color:#f2cc60;}
+#codePre .kw, .java .kw{color:#ff7b72;} #codePre .ty, .java .ty{color:#79c0ff;} #codePre .cm, .java .cm{color:#8b949e;} #codePre .fn, .java .fn{color:#d2a8ff;}
+#codePre .st, .java .st{color:#a5d6ff;} #codePre .nu, .java .nu{color:#f2cc60;}
 /* explain mode: edge ↔ code highlighting */
 #codePre .cl.hot{background:rgba(121,192,255,.14); border-radius:3px; box-shadow:0 0 0 2px rgba(121,192,255,.14);}
 #edgesG g.hot path:first-child{stroke-width:3.4; opacity:1;}
@@ -111,6 +111,15 @@ header h1 span{color:var(--pick);}
 #seqPane{display:none; height:calc(100% - 28px); overflow:auto; padding:2px 14px 14px;}
 #codeDrawer.seqmode.open #seqPane{display:block;}
 #codeDrawer.seqmode #codePre{display:none;}
+/* the editor is a textarea with see-through text over #codeHl, a highlighted copy of the same text: both must share font, padding and scroll */
+#codeEdit, #codeHl{display:none; border:0; border-radius:0; margin:0; padding:6px 14px 14px; font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:2; white-space:pre;}
+#codeEdit{position:relative; width:100%; height:calc(100% - 28px); background:transparent; color:transparent; caret-color:#e6edf3; outline:0; resize:none;}
+#codeLang{display:none; font-size:11.5px; padding:1px 4px; height:22px;} #codeDrawer.edit #codeLang{display:inline-block;} #codeDrawer.edit.seqmode #codeLang{display:none;}
+#codeEdit::selection{background:rgba(88,166,255,.3); color:transparent;}
+#codeHl{position:absolute; left:0; right:0; top:28px; bottom:0; overflow:hidden; pointer-events:none; background:#0d1117; color:#e6edf3; padding-right:40px; padding-bottom:40px;}   /* spare room: the textarea's scrollbars let it scroll a little further */
+#codeDrawer.edit #codeEdit, #codeDrawer.edit #codeHl{display:block;} #codeDrawer.edit #codePre, #codeDrawer.edit.seqmode #codeEdit, #codeDrawer.edit.seqmode #codeHl{display:none;}
+.hit{cursor:pointer;} .hit.on{border-color:var(--accent)!important;}
+.hit .score{margin-left:auto; font-size:11px; color:var(--muted); white-space:nowrap;}
 #seqPane .seqNote{font-size:12.5px; color:var(--muted); padding:10px 0;}
 #seqPane .seqCap{font-size:11.5px; color:var(--muted); margin:2px 0 6px;}
 #seqPane .seqCap b{color:var(--accent); font-weight:600;}
@@ -124,6 +133,15 @@ header h1 span{color:var(--pick);}
 #popover hr{border:none; border-top:1px solid var(--line); margin:5px 0;}
 #popover .act{color:var(--warn);}
 #popover .act2{color:var(--k-abstract);}
+/* SOLID puzzles — classes as jigsaw pieces */
+.pz{cursor:grab;} .pz.fixed{cursor:default;}
+.pz text{user-select:none; pointer-events:none;}
+.pz .pzb{stroke-width:1.5;}
+.pz.ok .pzb{stroke:#3fb950; stroke-width:2.8;} .pz.bad .pzb{stroke:#f85149; stroke-width:2.8;}
+.pz .title{font-size:12.5px; font-weight:600; fill:#fff;}
+.pz .pzs{font-size:10.5px; fill:#adbac7;} .pz .pzl{font-size:10.5px; fill:#c9d1d9;}
+.legend{display:flex; gap:9px; align-items:center; font-size:12px; color:var(--muted); margin-bottom:8px;}
+.legend svg{flex:none;} .legend b{color:var(--text);}
 /* plain-words strip under a verb list */
 .vhint{position:sticky; bottom:-6px; margin:6px -6px -6px; padding:7px 9px; background:var(--panel2); border-top:1px solid var(--line); font-size:11.5px; line-height:1.4; color:var(--muted);}
 .vhint b{color:var(--text);}
@@ -138,12 +156,22 @@ header h1 span{color:var(--pick);}
 #guide .row{display:flex; gap:12px; padding:7px 0; border-top:1px solid var(--line); align-items:baseline;}
 #guide .row .k{flex:none; width:138px; font-weight:600; display:flex; gap:7px; align-items:baseline;}
 #guide .row .k i.sw{flex:none; width:10px; height:10px; border-radius:3px; display:inline-block;}
-#guide .row .d{color:#c9d1d9;} #guide .row .d small{display:block; color:var(--muted); font-size:12px;}
+#guide .row .d{color:#c9d1d9; flex:1; min-width:0;} #guide .row .d small{display:block; color:var(--muted); font-size:12px;}
 #guide code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#a5d6ff; background:var(--panel2); padding:1px 5px; border-radius:4px;}
 #guide a{color:var(--accent); cursor:pointer; text-decoration:underline dotted;}
 #guideClose{position:sticky; top:0; float:right;}
 .solid{display:inline-block; min-width:17px; text-align:center; font-weight:700; font-size:11px; color:#0d1117; background:#f2cc60; border-radius:4px; padding:0 4px; margin-right:3px; cursor:help;}
 #brief .plain{margin-bottom:5px;}
+/* SOLID told several ways, and the "which rule is broken?" drill (a page of code over the canvas) */
+.ways{margin-top:6px; font-size:12px; color:var(--muted);} .ways>div{margin-top:5px;} .ways b{color:var(--text);}
+.ways summary{cursor:pointer; color:var(--accent); margin-top:5px;}
+pre.java{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre; overflow:auto; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:6px 0;}
+#drill{position:absolute; inset:0; z-index:7; display:none; overflow-y:auto; background:var(--bg); padding:22px 28px 40px;}
+#drill .in{max-width:760px; margin:0 auto; font-size:13.5px; line-height:1.6;}
+#drill h2{font-size:18px;} #drill h3{font-size:14px; margin:20px 0 4px; color:var(--accent);} #drill p{margin:6px 0; color:#c9d1d9;}
+#drill pre.java{font-size:13.5px; padding:14px 16px;} #drill .ways{font-size:13px;}
+#quizKind button.on{border-color:var(--accent); color:var(--accent);}
+.quiz-choices .qc small{display:block; font-size:11px; color:var(--muted); white-space:normal; margin-top:2px;}
 #newHere{font-size:12.5px; background:rgba(31,111,235,.12); border:1px solid #1f6feb; border-radius:8px; padding:9px 10px;}
 /* action menu — right-click / wire-drop node search */
 #popover.am{width:250px; max-height:none; overflow:visible;}
@@ -228,6 +256,8 @@ header h1 span{color:var(--pick);}
     <button data-mode="build">Build&nbsp;tasks</button>
     <button data-mode="fix">Fix&nbsp;tasks</button>
     <button data-mode="quiz">Scenario&nbsp;drill</button>
+    <button data-mode="code" title="write simple Java and see it as a picture">Code</button>
+    <button data-mode="jig" title="the five SOLID rules and all 23 patterns as jigsaw puzzles">Jigsaw</button>
   </div>
   <select id="refSelect" title="Load a canonical reference solution"><option value="">Load reference…</option></select>
   <button id="btnConcrete" style="display:none" title="toggle the canonical concrete example"></button>
@@ -247,9 +277,10 @@ header h1 span{color:var(--pick);}
     <svg id="svg"><defs id="defs"></defs><g id="world"><g id="edgesG"></g><g id="nodesG"></g><g id="ghostG"></g></g></svg>
     <div id="help">right-click = add node · drag a pin → node = wire (→ empty space = new node) · drag node header = move · click wire = edit · Del = delete · wheel = zoom · drag background = pan · dbl-click header = rename · dbl-click a method = open its graph · dbl-click other members = edit as text (playground)</div>
     <div id="guide"></div>
+    <div id="drill"></div>
     <div id="crumb"><button class="small" id="crumbBack" title="Esc">◂ class graph</button><span id="crumbTxt"></span></div>
     <div id="zoomHud"><button class="small" id="zin">＋</button><button class="small" id="zout">－</button><button class="small" id="zfit">fit</button></div>
-    <div id="codeDrawer"><div id="drawerGrip" title="drag to resize"></div><div class="bar" id="drawerBar"><span class="dtab active" data-t="code" id="tabCode">⌁ Java — real code</span><span class="dtab" data-t="seq" id="tabSeq">⇅ Sequence — how it runs</span><button class="small" id="btnCopy" title="copy the generated code">copy</button><span id="drawerCue" style="margin-left:10px">▸ click to open</span></div><div id="codePre"></div><div id="seqPane"></div></div>
+    <div id="codeDrawer"><div id="drawerGrip" title="drag to resize"></div><div class="bar" id="drawerBar"><span class="dtab active" data-t="code" id="tabCode">⌁ Java — real code</span><select id="codeLang" title="the language you are writing — pasting another one switches by itself"></select><span class="dtab" data-t="seq" id="tabSeq">⇅ Sequence — how it runs</span><button class="small" id="btnCopy" title="copy the generated code">copy</button><span id="drawerCue" style="margin-left:10px">▸ click to open</span></div><div id="codePre"></div><pre id="codeHl" class="java"></pre><textarea id="codeEdit" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="seqPane"></div></div>
   </div>
 
   <div class="vdiv" id="divR" title="drag to resize"></div>
@@ -614,19 +645,215 @@ const FAMILY = {
  C:'Creational — about how objects get made, so the rest of the code does not have to know the exact class.',
  S:'Structural — about how classes and objects are assembled into bigger pieces.',
  B:'Behavioral — about how objects talk to each other and share out the work.'};
-/* SOLID: five rules of thumb the patterns keep applying */
+/* SOLID: five rules of thumb the patterns keep applying.
+   Each rule is told several ways, because one of them is the one that lands:
+   plain = the rule · life = the same idea with no code in it · ask = the question to put to your own code ·
+   smell = what breaking it looks like · not = the common misreading */
 const SOLID = [
  {k:'S', name:'Single Responsibility', plain:'A class should do one job, so it has only one reason to change.',
-  smell:'one class that formats a report, saves it AND emails it — changing any of the three risks breaking the other two.'},
+  life:'In a restaurant the cook cooks, the waiter serves and the cashier takes the money. If one person did all three, a change to the menu would hold up the bills.',
+  ask:'Who could ask me to change this class? If the answer is more than one kind of person — the accountant, the designer, the database admin — it has more than one job.',
+  smell:'one class that formats a report, saves it AND emails it — changing any of the three risks breaking the other two.',
+  not:'It does not mean “one method per class”. A class may have many methods, as long as they all serve the same job.'},
  {k:'O', name:'Open / Closed', plain:'Add new behaviour by adding new code, not by editing code that already works.',
-  smell:'an if/else or switch that grows another branch every time a new type appears.'},
+  life:'A wall socket: a lamp, a charger, a toaster — you plug new devices in. Nobody opens the wall and rewires the house for each one.',
+  ask:'When the next variant arrives — a new shape, a new payment type — do I add a new class, or do I open old code and edit it?',
+  smell:'an if/else or switch that grows another branch every time a new type appears.',
+  not:'It does not mean “never touch old code” — fix bugs freely. It means a new feature should not need surgery on code that already works.'},
  {k:'L', name:'Liskov Substitution', plain:'Anything that works with a parent type must keep working when it is handed any of the subtypes.',
-  smell:'a subclass that throws “not supported”, or callers that check the exact type before using an object.'},
+  life:'You order a taxi and a different driver turns up. Fine — as long as they still take you to the address. A driver who says “I do not do left turns” is not a replacement, whatever the badge says.',
+  ask:'If I swap the parent for this child everywhere, does any caller get a surprise — an exception, a null, a different result?',
+  smell:'a subclass that throws “not supported”, or callers that check the exact type before using an object.',
+  not:'It is not about whether “a square is a rectangle” in real life. It is about behaviour: a subtype is whatever keeps the parent’s promises.'},
  {k:'I', name:'Interface Segregation', plain:'Prefer several small, focused interfaces to one big one — nobody should be forced to depend on methods they never call.',
+  life:'A TV remote with sixty buttons when you only ever press four. A light switch is an interface exactly the size of the job.',
+  ask:'Does every class that implements this interface really need every method? Does a class that uses it call more than one or two of them?',
   smell:'classes that implement an interface with empty or dummy methods.',
+  not:'It does not mean every interface must have exactly one method. It means: split along who uses what.',
   note:'No pattern is built around this rule, but you can see it everywhere here: the interfaces in Strategy, Command and Observer have one or two methods each.'},
  {k:'D', name:'Dependency Inversion', plain:'Depend on an interface, not on one specific class — so the specific class can be swapped.',
-  smell:'“new ConcreteThing()” scattered through code that should not care which thing it gets.'},
+  life:'A job advert says “driver with a licence”, not the name of one person. Anyone holding the licence can take the job — and can be replaced when they are ill.',
+  ask:'Does this class say “new SomethingConcrete()”, or name one specific class for a helper it only uses? Could I hand it a fake in a test?',
+  smell:'“new ConcreteThing()” scattered through code that should not care which thing it gets.',
+  not:'It does not mean “never use new”. Creating plain values and data objects is fine. The rule is about the helpers that do work for you: databases, senders, clocks.'},
+];
+/* "Which rule is broken?" — three short programs per rule. k = the rule · why = what goes wrong · fix = the way out.
+   Kept apart on purpose: L is a child class changing what its parent already does; I is an interface asking for too much. */
+const SOLID_DRILL = [
+{id:'S1', k:'S', code:`class Invoice {
+  double total()       { return 120.0; }
+  void printPdf()      { System.out.println("drawing the PDF"); }
+  void saveToDb()      { System.out.println("INSERT INTO invoices"); }
+  void emailToClient() { System.out.println("mail sent"); }
+}`,
+ why:'Invoice does the sums, draws a PDF, talks to the database and sends mail — four jobs, so four different reasons to open this class.',
+ fix:'Keep total() in Invoice. Move the rest into InvoicePrinter, InvoiceRepository and InvoiceMailer.'},
+{id:'S2', k:'S', code:`class User {
+  String name, password;
+  boolean passwordIsStrong() { return password.length() > 8; }
+  String toHtml()            { return "<b>" + name + "</b>"; }
+  void writeLog(String msg)  { System.out.println("[log] " + msg); }
+}`,
+ why:'User holds the data, judges passwords, draws HTML and writes the log. A new page design and a new password policy would both edit this one class.',
+ fix:'User keeps the data. PasswordPolicy, UserView and Logger each take one job.'},
+{id:'S3', k:'S', code:`class OrderService {
+  void placeOrder(String item, int qty) {
+    if (qty <= 0) throw new IllegalArgumentException();
+    double price = qty * 9.99 * 1.2;
+    System.out.println("INSERT order " + item + " " + price);
+    System.out.println("Dear customer, thank you!");
+  }
+}`,
+ why:'One method checks the input, works out price and tax, stores the order and words the e-mail. Sales, accounting, the database admin and marketing could each ask for a change here.',
+ fix:'placeOrder() only coordinates: a Validator, a PriceCalculator, an OrderRepository and a Notifier do the work.'},
+{id:'O1', k:'O', code:`class ShippingCost {
+  double cost(String carrier, double kg) {
+    switch (carrier) {
+      case "dhl":   return 5 + kg * 1.2;
+      case "ups":   return 6 + kg * 1.1;
+      case "fedex": return 7 + kg * 1.0;
+      default: throw new IllegalArgumentException(carrier);
+    }
+  }
+}`,
+ why:'A fourth carrier means opening ShippingCost and adding a case — editing code that already works, every time.',
+ fix:'interface Carrier { double cost(double kg); } with one class per carrier. A new carrier is a new class. (That is the Strategy pattern.)'},
+{id:'O2', k:'O', code:`class Exporter {
+  String export(String title, String format) {
+    if (format.equals("csv"))  return "title," + title;
+    if (format.equals("json")) return "{ title: " + title + " }";
+    if (format.equals("xml"))  return "<t>" + title + "</t>";
+    return "";
+  }
+}`,
+ why:'Every new file format is another if in this method. The class is never finished, and each edit can break the formats that worked.',
+ fix:'interface Format { String write(String title); } — CsvFormat, JsonFormat, XmlFormat. Exporter takes a Format and never changes again.'},
+{id:'O3', k:'O', code:`enum Level { BRONZE, SILVER, GOLD }
+
+class Loyalty {
+  int points(Level l, int spent) {
+    if (l == Level.BRONZE) return spent;
+    if (l == Level.SILVER) return spent * 2;
+    return spent * 3;
+  }
+  String badge(Level l) {
+    if (l == Level.BRONZE) return "bronze.png";
+    if (l == Level.SILVER) return "silver.png";
+    return "gold.png";
+  }
+}`,
+ why:'Adding PLATINUM means hunting down every if-chain — two here, more elsewhere — and editing each one. Miss one and platinum customers silently get gold.',
+ fix:'Give each level its own class with points() and badge(). A new level is one new class, and nothing old is edited.'},
+{id:'L1', k:'L', code:`class Rectangle {
+  int w, h;
+  void setWidth(int v)  { w = v; }
+  void setHeight(int v) { h = v; }
+  int area()            { return w * h; }
+}
+class Square extends Rectangle {
+  void setWidth(int v)  { w = v; h = v; }
+  void setHeight(int v) { w = v; h = v; }
+}`,
+ why:'Code that sets width 5 and height 4 on a Rectangle expects area 20. Handed a Square, it gets 16. The child quietly changed what the parent promised.',
+ fix:'Do not make Square a kind of Rectangle. Let both implement Shape { int area(); }.'},
+{id:'L2', k:'L', code:`class Account {
+  int balance = 100;
+  void withdraw(int amount) { balance -= amount; }
+}
+class FixedDeposit extends Account {
+  void withdraw(int amount) {
+    throw new UnsupportedOperationException("locked");
+  }
+}
+class Atm {
+  void pay(Account a) { a.withdraw(20); }
+}`,
+ why:'Atm is written correctly against Account — and crashes the day it is handed a FixedDeposit. The child refuses what the parent does.',
+ fix:'A FixedDeposit is not an Account you can withdraw from, so it should not extend one. Model it as its own type.'},
+{id:'L3', k:'L', code:`class FileStore {
+  String read(String name) { return "contents of " + name; }
+}
+class CachedStore extends FileStore {
+  String read(String name) { return null; }
+}
+class Viewer {
+  void show(FileStore s) {
+    System.out.println(s.read("a.txt").length());
+  }
+}`,
+ why:'FileStore.read() always returns text. CachedStore returns null, so Viewer — correct for a FileStore — crashes.',
+ fix:'The child must keep the promise: on a cache miss, call super.read(name) and return that.'},
+{id:'I1', k:'I', code:`interface Worker {
+  void work();
+  void eat();
+  void sleep();
+}
+class Robot implements Worker {
+  public void work()  { System.out.println("welding"); }
+  public void eat()   { }
+  public void sleep() { }
+}`,
+ why:'Worker bundles three unrelated abilities, so Robot has to write empty eat() and sleep() just to be allowed to work.',
+ fix:'Three small interfaces: Workable, Eater, Sleeper. Robot implements only Workable; a Human implements all three.'},
+{id:'I2', k:'I', code:`interface UserService {
+  void register(String name);
+  void delete(String name);
+  void resetPassword(String name);
+  String findEmail(String name);
+}
+class Newsletter {
+  UserService users;
+  void send(String name) {
+    System.out.println("to " + users.findEmail(name));
+  }
+}`,
+ why:'Newsletter needs one method and depends on four. A fake for its test must implement all four, and a change to delete() drags Newsletter along.',
+ fix:'interface EmailLookup { String findEmail(String name); } — Newsletter depends on that small one.'},
+{id:'I3', k:'I', code:`interface MouseListener {
+  void onClick();
+  void onDoubleClick();
+  void onDrag();
+  void onScroll();
+  void onHover();
+}
+class SaveButton implements MouseListener {
+  public void onClick()       { System.out.println("saved"); }
+  public void onDoubleClick() { }
+  public void onDrag()        { }
+  public void onScroll()      { }
+  public void onHover()       { }
+}`,
+ why:'SaveButton cares about one event and has to write four empty methods. Every new event added to the interface breaks every button.',
+ fix:'One small interface per event — ClickListener, DragListener … A class implements only the ones it uses.'},
+{id:'D1', k:'D', code:`class GmailSender {
+  void send(String to, String text) { System.out.println("gmail to " + to); }
+}
+class PasswordReset {
+  GmailSender mail = new GmailSender();
+  void reset(String user) { mail.send(user, "your new password"); }
+}`,
+ why:'PasswordReset builds its own GmailSender. It cannot be tested without sending real mail, and changing provider means editing PasswordReset.',
+ fix:'interface Sender { void send(String to, String text); } handed in through the constructor. Gmail, SMS or a test fake all fit.'},
+{id:'D2', k:'D', code:`class SystemClock {
+  static long now() { return System.currentTimeMillis(); }
+}
+class Coupon {
+  long expires;
+  boolean isValid() { return SystemClock.now() < expires; }
+}`,
+ why:'Coupon reaches out to one specific clock by name. A test cannot pretend it is next year, so the expiry rule cannot be checked.',
+ fix:'interface TimeSource { long now(); } given to Coupon. The real clock in production, a fixed one in tests.'},
+{id:'D3', k:'D', code:`class LightBulb {
+  void turnOn()  { System.out.println("bulb on"); }
+  void turnOff() { System.out.println("bulb off"); }
+}
+class Switch {
+  LightBulb bulb;
+  Switch(LightBulb bulb) { this.bulb = bulb; }
+  void press()           { bulb.turnOn(); }
+}`,
+ why:'This Switch can only ever switch a LightBulb. It is handed in from outside — good — but its type is still one concrete class, so a fan needs a second Switch.',
+ fix:'interface Switchable { void turnOn(); void turnOff(); } — Switch depends on that; LightBulb and Fan implement it.'},
 ];
 /* per pattern: plain = what it is, in everyday words · pain = what goes wrong without it ·
    solid = the SOLID rules it mainly shows · why = how */
@@ -938,10 +1165,13 @@ let nid=1, eid=1;
 let sel=null;                       // {type:'node'|'edge', id}
 let view={x:0,y:0,k:1};
 let body=null;                      // {nid, name, sel, back, w} while a method graph is open (see METHOD GRAPH)
+let pz=null;                        // {id, pieces, last, solved} — the SOLID puzzle on the board (see SOLID PUZZLES)
+let code={pos:{}, cs:[], hits:[], active:0, sig:'', lang:'java'};   // code mode: parsed classes, recognised patterns, boxes the user placed
 const LSKEY='neuralos-pattern-playground-v1';
 let progress=JSON.parse(localStorage.getItem(LSKEY)||'{}');
 
 const $=q=>document.querySelector(q);
+const HELP=$('#help').textContent;
 const escH=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 /* "A —verb→ B" as a sentence about these two nodes */
 const verbSentence=(v,A,B)=>`<b>${escH(A)}</b> ${v.plain.replace('{B}', '<b>'+escH(B)+'</b>')}`;
@@ -1211,6 +1441,9 @@ function render(){
       bc.classList.toggle('primary', concrete);
     } else bc.style.display='none';
   }
+  $('#help').textContent=mode==='jig' ? 'drag a piece so its tab meets a socket · matching shapes click together · drag a piece away to unplug it · drag background = pan · wheel = zoom'
+    : mode==='code' ? 'type Java, Python or C++ in the drawer below — the picture follows · drag a box to arrange it · drag background = pan · wheel = zoom' : HELP;
+  if(mode==='jig' && pz) return renderPuzzle();
   // edges
   edgesG.innerHTML='';
   for(const e of edges){
@@ -1244,7 +1477,7 @@ function render(){
     g.dataset.nid=n.id;
     const stereo=n.kind==='interface'||n.kind==='abstract';
     const disp=displayOf(n);
-    const tag=disp.concrete ? `${k.tag} · plays ${n.role}` : k.tag;
+    const tag=n.plays ? `${k.tag} · plays ${n.plays}` : disp.concrete ? `${k.tag} · plays ${n.role}` : k.tag;
     const mems=disp.members.map((m,i)=>{
       const mk=memberMarkup(m);
       return `<text class="mem${mk.cls}" x="10" y="${60+i*15}">${mk.html}</text>`;
@@ -1289,6 +1522,14 @@ let lastTap=null; // {id, t} — manual double-tap detection for rename
 svg.addEventListener('pointerdown', ev=>{
   hidePopover();
   if(ev.button===2) return;                      // right-click belongs to the action menu
+  if(mode==='jig' && pz){                      // puzzle: loose pieces drag, the rest pans
+    const el=ev.target.closest('.pz'), P=el&&pz.pieces.find(q=>q.id===el.dataset.id);
+    if(P && !P.fixed){
+      const [wx,wy]=toWorld(ev.clientX,ev.clientY);
+      drag={type:'pz', P, ox:wx-P.x, oy:wy-P.y, prev:{x:P.x, y:P.y, at:P.at}};
+      P.at=null; pz.last=null; svg.setPointerCapture(ev.pointerId); return;
+    }
+  }
   if(body){                                      // method graph: exec pins insert, cards select, the rest pans
     const xp=ev.target.closest('.xpin.out'), card=ev.target.closest('.op');
     if(xp){ drag={type:'xwire', i:+xp.dataset.i, x:+xp.dataset.x}; svg.setPointerCapture(ev.pointerId); return; }
@@ -1300,13 +1541,13 @@ svg.addEventListener('pointerdown', ev=>{
   const portEl=ev.target.closest('.port');
   const nodeEl=ev.target.closest('.node');
   const hitEl =ev.target.closest('.edgeHit');
-  if(portEl && portEl.dataset.dir==='out'){
+  if(portEl && portEl.dataset.dir==='out' && mode!=='code'){
     const d=portEl.dataset;
     drag={type:'wire', from:d.nid, anchor:d.anchor||'out', pin:d.pin, py:d.py,
           filt:d.pk==='field'?FIELD_VERBS:d.pk==='method'?METHOD_VERBS:d.anchor==='top'?INHERIT_VERBS:null};
     svg.setPointerCapture(ev.pointerId); return;
   }
-  if(hitEl){ sel={type:'edge', id:hitEl.dataset.eid}; render(); showEdgePopover(hitEl.dataset.eid, ev.clientX, ev.clientY); return; }
+  if(hitEl){ sel={type:'edge', id:hitEl.dataset.eid}; render(); if(mode!=='code') showEdgePopover(hitEl.dataset.eid, ev.clientX, ev.clientY); return; }
   if(nodeEl){
     const n=nodeById(nodeEl.dataset.nid); sel={type:'node', id:n.id};
     const now=performance.now();
@@ -1328,6 +1569,7 @@ svg.addEventListener('pointermove', ev=>{
   if(!drag) return;
   if(drag.type==='pan'){ view.x=drag.vx+(ev.clientX-drag.sx); view.y=drag.vy+(ev.clientY-drag.sy); world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`); return; }
   if(drag.type==='node'){ const n=nodeById(drag.id); const [wx,wy]=toWorld(ev.clientX,ev.clientY); n.x=wx-drag.ox; n.y=wy-drag.oy; render(); return; }
+  if(drag.type==='pz'){ const [wx,wy]=toWorld(ev.clientX,ev.clientY); drag.P.x=wx-drag.ox; drag.P.y=wy-drag.oy; pzLayout(); render(); return; }
   if(drag.type==='xwire'){
     const [x2,y2]=toWorld(ev.clientX,ev.clientY);
     ghostG.innerHTML=`<path class="ghost" d="M ${drag.x} 34 L ${x2} ${y2}" fill="none" stroke="#e6edf3" stroke-width="2"/>`;
@@ -1345,21 +1587,23 @@ svg.addEventListener('pointermove', ev=>{
   }
 });
 svg.addEventListener('pointerup', ev=>{
+  if(drag && drag.type==='pz'){ const d=drag; drag=null; pzDrop(d.P, d.prev); }
   if(drag && drag.type==='xwire'){ ghostG.innerHTML=''; showBodyMenu(ev.clientX, ev.clientY, drag.i+1); }
   if(drag && drag.type==='wire'){
     ghostG.innerHTML='';
     const el=document.elementFromPoint(ev.clientX,ev.clientY);
     const tgt=el && el.closest && el.closest('.node');
     if(tgt) showVerbPopover(drag.from, tgt.dataset.nid, ev.clientX, ev.clientY, drag.pin, drag.filt);
-    else if(mode!=='quiz') showActionMenu(ev.clientX, ev.clientY, drag);   // dropped on empty space → spawn the target
+    else if(mode!=='quiz' && mode!=='jig' && mode!=='code') showActionMenu(ev.clientX, ev.clientY, drag);   // dropped on empty space → spawn the target
     document.querySelectorAll('.node rect.body').forEach(r=>r.style.stroke='');
   }
+  if(drag && drag.type==='node' && mode==='code'){ const n=nodeById(drag.id); if(n) code.pos[n.name]=[n.x,n.y]; }   // a box you placed stays put
   svg.classList.remove('panning'); drag=null;
 });
 svg.addEventListener('contextmenu', ev=>{
   ev.preventDefault();
   if(body) return showBodyMenu(ev.clientX, ev.clientY);
-  if(mode==='quiz' || ev.target.closest('.node, .edgeHit')) return;
+  if(mode==='quiz' || mode==='jig' || mode==='code' || ev.target.closest('.node, .edgeHit')) return;
   showActionMenu(ev.clientX, ev.clientY);
 });
 svg.addEventListener('wheel', ev=>{
@@ -1458,7 +1702,7 @@ document.addEventListener('keydown', ev=>{
     else if(del && body.sel!=null){ ev.preventDefault(); const i=body.sel; body.sel=null; editOps(ops=>ops.splice(i,1)); }
     return;
   }
-  if(!del) return;
+  if(!del || mode==='code') return;
   if(sel){ ev.preventDefault(); if(sel.type==='node') removeNode(sel.id); else removeEdge(sel.id); }
 });
 $('#zin').onclick=()=>{view.k*=1.2; render();};
@@ -1466,13 +1710,15 @@ $('#zout').onclick=()=>{view.k/=1.2; render();};
 $('#zfit').onclick=fitView;
 function fitView(){
   if(body){ const r=svg.getBoundingClientRect(); view={k:Math.min(1, (r.width-80)/Math.max(1,body.w||1)), x:40, y:110}; render(); return; }
-  if(!nodes.length){ view={x:40,y:40,k:1}; render(); return; }
-  const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
+  const ns=mode==='jig'&&pz ? pz.pieces : nodes;                  // puzzle pieces are boxes too
+  if(!ns.length){ view={x:40,y:40,k:1}; render(); return; }
+  const xs=ns.map(n=>n.x), ys=ns.map(n=>n.y);
   const minX=Math.min(...xs)-60, minY=Math.min(...ys)-100,
-        maxX=Math.max(...nodes.map(n=>n.x+n.w))+60, maxY=Math.max(...nodes.map(n=>n.y+n.h))+80;
+        maxX=Math.max(...ns.map(n=>n.x+n.w))+60, maxY=Math.max(...ns.map(n=>n.y+n.h))+80;
   const r=svg.getBoundingClientRect();
-  const k=Math.min(1.25, r.width/(maxX-minX), (r.height-40)/(maxY-minY));
-  view={k, x:(r.width-(maxX-minX)*k)/2-minX*k, y:(r.height-(maxY-minY)*k)/2-minY*k};
+  const dh=mode==='code' ? drawerEl.offsetHeight : 40;              // code mode: the editor covers the bottom — fit above it
+  const k=Math.min(1.25, r.width/(maxX-minX), (r.height-dh)/(maxY-minY));
+  view={k, x:(r.width-(maxX-minX)*k)/2-minX*k, y:(r.height-(dh-40)-(maxY-minY)*k)/2-minY*k};
   render();
 }
 
@@ -1698,6 +1944,1030 @@ function showMemberBuilder(n, x, y){
 document.addEventListener('pointerdown',ev=>{ if(!pop.contains(ev.target)&&!ev.target.closest('.edgeHit')) hidePopover(); },true);
 
 /* =====================================================================
+   SOLID PUZZLES — the five rules as jigsaws.
+   A piece is a class. A SOCKET (a hole in its right edge) is something
+   the class needs — an interface. A TAB (a knob on its left edge) is what
+   the class is — it implements that interface. Shape = type: a tab clicks
+   into a socket only when the shapes match. The rules then become things
+   you can feel: one piece with three tabs (S), an if/else patch that fits
+   nowhere (O), a clipped tab (L), one wide slot that demands every tab at
+   once (I), a block welded on with `new` (D).
+   Spec per piece: fixed (on the board) · tabs:[shape] · socks:[[shape,
+   label, group?]] · yes / no = the lesson said when it clicks / bounces ·
+   deny = why nothing can be dropped on it · weldTo = fused to that piece.
+   goal(on): on(id) → 'host:index' when the piece is plugged into a chain
+   that reaches the board.
+   ===================================================================== */
+const PZ={pitch:50, y0:23, inset:6, bg:'#0f1115'};   // pitch = one single-row piece (46) + a 4px gap, so neighbours stack without overlapping
+const PZ_SHAPES={circle:['round','#79c0ff'], square:['square','#ffa657'], tri:['triangular','#7ee787'], clip:['clipped','#79c0ff'], zig:['jagged','#f85149']};
+const SOLID_PUZZLES={
+S:{task:'The boss wants the report sent by SMS instead of e-mail. Fill all three sockets of ReportJob so that the sender is SmsSender.',
+ pieces:[
+  {id:'job', fixed:true, name:'ReportJob', sub:'build → save → send', socks:[['tri','builds it'],['square','saves it'],['circle','sends it']]},
+  {id:'god', name:'ReportManager', sub:'builds + saves + e-mails', tabs:['tri','square','circle'],
+   yes:'It fits — but it is ONE piece doing THREE jobs. Now try to change only the sender: you cannot. To swap one job you have to pull out all three.'},
+  {id:'b', name:'ReportBuilder', sub:'only builds', tabs:['tri']},
+  {id:'f', name:'FileSaver', sub:'only saves', tabs:['square']},
+  {id:'m', name:'Mailer', sub:'only e-mails', tabs:['circle']},
+  {id:'sms', name:'SmsSender', sub:'only texts', tabs:['circle']}],
+ goal:on=>on('b')==='job:0' && on('f')==='job:1' && on('sms')==='job:2',
+ done:'Three small pieces, one job each. Swapping the sender touched nothing else: every piece now has exactly one reason to change. ReportManager had three.',
+ bad:`class ReportManager {                    // one class, three jobs = three reasons to change
+  String build()       { return "report"; }
+  void save(String r)  { System.out.println("saved " + r); }
+  void email(String r) { System.out.println("e-mailed " + r); }   // SMS instead? Edit this class.
+}`,
+ good:`interface Builder { String build(); }
+interface Saver   { void save(String report); }
+interface Sender  { void send(String report); }
+
+class ReportBuilder implements Builder { public String build() { return "report"; } }
+class FileSaver     implements Saver   { public void save(String r) { System.out.println("saved " + r); } }
+class SmsSender     implements Sender  { public void send(String r) { System.out.println("texted " + r); } }
+
+class ReportJob {                        // swapping the sender touches nothing else
+  Builder builder; Saver saver; Sender sender;
+  ReportJob(Builder b, Saver s, Sender x) { builder = b; saver = s; sender = x; }
+  void run() { String r = builder.build(); saver.save(r); sender.send(r); }
+}`},
+O:{task:'Marketing wants three discounts: student, Black Friday and a coupon. Add all three to Checkout — without editing Checkout.',
+ pieces:[
+  {id:'co', fixed:true, name:'Checkout', sub:'total = price − discounts', socks:[['circle','Discount']]},
+  {id:'patch', name:'if / else patch', sub:'edit Checkout’s own code', tabs:['zig'],
+   no:'That means opening Checkout and editing code that already works — every edit can break it, and the if/else grows forever. Checkout is closed for modification: add a piece instead.'},
+  {id:'st', name:'StudentDiscount', sub:'−10 %', tabs:['circle'], socks:[['circle','next']]},
+  {id:'bf', name:'BlackFriday', sub:'−30 %', tabs:['circle'], socks:[['circle','next']]},
+  {id:'cp', name:'Coupon', sub:'−5 €', tabs:['circle'], socks:[['circle','next']]}],
+ goal:on=>!!(on('st') && on('bf') && on('cp')),
+ done:'Each new discount was a new piece clicked onto an open socket. Checkout itself never changed: open for extension, closed for modification.',
+ bad:`class Checkout {
+  double total(double price, String kind) {
+    if (kind.equals("student"))     return price * 0.9;
+    if (kind.equals("blackfriday")) return price * 0.7;
+    return price;                    // a new discount = open this class and edit it again
+  }
+}`,
+ good:`import java.util.*;
+
+interface Discount { double apply(double price); }
+class StudentDiscount implements Discount { public double apply(double p) { return p * 0.9; } }
+class BlackFriday     implements Discount { public double apply(double p) { return p * 0.7; } }
+class Coupon          implements Discount { public double apply(double p) { return p - 5; } }
+
+class Checkout {                         // never edited again: new discounts are new classes
+  double total(double price, List<Discount> discounts) {
+    for (Discount d : discounts) price = d.apply(price);
+    return price;
+  }
+}`},
+L:{task:'Fill both shows. Everyone in the FlyingShow will be told to fly().',
+ pieces:[
+  {id:'fly', fixed:true, name:'FlyingShow', sub:'calls bird.fly() on everyone', socks:[['circle','Bird'],['circle','Bird']]},
+  {id:'walk', fixed:true, name:'WalkingParade', sub:'calls walker.walk()', socks:[['square','Walker']]},
+  {id:'sp', name:'Sparrow', sub:'a Bird · flies', tabs:['circle']},
+  {id:'ea', name:'Eagle', sub:'a Bird · flies', tabs:['circle']},
+  {id:'pb', name:'Penguin', sub:'“a Bird” · fly() throws!', tabs:['clip'],
+   no:'This Penguin says it is a Bird, but its fly() throws an error — the show would crash. A subtype has to keep every promise its parent makes, or it does not fit.'},
+  {id:'pw', name:'Penguin', sub:'a Walker · walks', tabs:['square'], yes:'Modelled honestly: this Penguin only promises what it can really do.'}],
+ goal:on=>['fly:0','fly:1'].every(k=>[on('sp'),on('ea')].includes(k)) && on('pw')==='walk:0',
+ done:'Sparrow and Eagle can stand in for Bird anywhere. The Penguin that pretended to be a flying Bird fitted nowhere; the honest one — a Walker — has a socket of its own.',
+ bad:`class Bird { void fly() { System.out.println("flying"); } }
+class Penguin extends Bird {
+  void fly() { throw new UnsupportedOperationException("penguins cannot fly"); }   // breaks Bird's promise
+}
+class FlyingShow { void start(Bird b) { b.fly(); } }   // crashes when handed a Penguin`,
+ good:`interface Bird   { void fly(); }
+interface Walker { void walk(); }
+class Sparrow implements Bird   { public void fly()  { System.out.println("sparrow flies"); } }
+class Eagle   implements Bird   { public void fly()  { System.out.println("eagle flies"); } }
+class Penguin implements Walker { public void walk() { System.out.println("penguin walks"); } }
+
+class FlyingShow    { void start(Bird b)   { b.fly(); } }    // any Bird keeps the promise
+class WalkingParade { void start(Walker w) { w.walk(); } }`},
+I:{task:'Connect the SimplePrinter and the FlatbedScanner to an office — without giving them fake parts.',
+ pieces:[
+  {id:'v1', fixed:true, name:'Office (old)', sub:'one Machine socket: all or nothing', socks:[['tri','print','M'],['square','scan','M'],['circle','fax','M']],
+   groupNo:'{P} cannot fill the whole Machine socket. To fit, it would have to grow fake scan() and fax() parts that do nothing. The interface is too fat.'},
+  {id:'v2', fixed:true, name:'Office (new)', sub:'three small interfaces', socks:[['tri','Printer'],['square','Scanner'],['circle','Fax']]},
+  {id:'all', name:'AllInOne', sub:'prints, scans, faxes', tabs:['tri','square','circle'],
+   yes:'AllInOne fits — it really can do all three. But the simple devices still have nowhere honest to go.'},
+  {id:'pr', name:'SimplePrinter', sub:'only prints', tabs:['tri']},
+  {id:'sc', name:'FlatbedScanner', sub:'only scans', tabs:['square']}],
+ goal:on=>on('pr')==='v2:0' && on('sc')==='v2:1',
+ done:'Split into three small sockets, each device plugs into exactly what it can do. Nobody is forced to depend on — or to fake — methods they never use.',
+ bad:`interface Machine { void print(); void scan(); void fax(); }
+class SimplePrinter implements Machine {
+  public void print() { System.out.println("printing"); }
+  public void scan()  { }   // fake: it cannot scan
+  public void fax()   { }   // fake: it cannot fax
+}`,
+ good:`interface Printer { void print(); }
+interface Scanner { void scan(); }
+interface Fax     { void fax(); }
+
+class SimplePrinter  implements Printer { public void print() { System.out.println("printing"); } }
+class FlatbedScanner implements Scanner { public void scan()  { System.out.println("scanning"); } }
+class AllInOne implements Printer, Scanner, Fax {            // the big device simply implements all three
+  public void print() { System.out.println("printing"); }
+  public void scan()  { System.out.println("scanning"); }
+  public void fax()   { System.out.println("faxing"); }
+}`},
+D:{task:'Run the tests without a real database: give an OrderService the FakeDb.',
+ pieces:[
+  {id:'w', fixed:true, name:'OrderService (old)', sub:'does “new MySqlDb()” inside',
+   deny:'Nothing fits here: this OrderService builds its own MySqlDb with “new” inside. The database is welded on, so nothing else can ever take its place.'},
+  {id:'wd', fixed:true, weldTo:'w', name:'MySqlDb', sub:'welded on',
+   deny:'Nothing fits here: this OrderService builds its own MySqlDb with “new” inside. The database is welded on, so nothing else can ever take its place.'},
+  {id:'s', fixed:true, name:'OrderService (new)', sub:'is handed any Database', socks:[['circle','Database']]},
+  {id:'my', name:'MySqlDb', sub:'a Database · real server', tabs:['circle']},
+  {id:'fk', name:'FakeDb', sub:'a Database · in memory', tabs:['circle']}],
+ goal:on=>on('fk')==='s:0',
+ done:'The new OrderService depends on a shape — the Database interface — not on one specific piece. A real database in production, a fake one in tests: same socket.',
+ bad:`class MySqlDb { void save(String order) { System.out.println("MySQL: " + order); } }
+class OrderService {
+  private MySqlDb db = new MySqlDb();    // welded on: every test needs a real MySQL server
+  void place(String order) { db.save(order); }
+}`,
+ good:`interface Database { void save(String order); }
+class MySqlDb implements Database { public void save(String o) { System.out.println("MySQL: " + o); } }
+class FakeDb  implements Database { public void save(String o) { System.out.println("fake: " + o); } }
+
+class OrderService {
+  private final Database db;
+  OrderService(Database db) { this.db = db; }    // handed in: any Database fits
+  void place(String order) { db.save(order); }
+}`},
+};
+/* ---------- all 23 patterns as jigsaw boards ----------
+   Interfaces are not pieces here — an interface is a SHAPE. Each board lists
+   its pieces as {r: role, t: [types it IS → tabs], s: [[type it NEEDS, label,
+   group?] → sockets]}; types get a shape in order of first use. Names and
+   "e.g." examples come from the pattern tables; `see` is what the assembled
+   silhouette shows. A board is solved when no socket on it is left open
+   (unless open:true) and every piece in `need` is plugged in. */
+const JIGSAW={
+'singleton':{need:['Singleton'], task:'Two parts of the app need a logger. Give both of them one — the same one.', pieces:[
+  {id:'app', fixed:1, name:'Client × 2', sub:'e.g. OrderService + Billing', s:[['Singleton','orders log to','one'],['Singleton','billing logs to','one']],
+   groupNo:'{P} would be a second Logger — two logs that silently disagree. The Singleton’s constructor is private, so nobody can “new” another one.'},
+  {r:'Singleton', t:['Singleton','Singleton'], yes:'One piece in both sockets: every caller gets the very same object.'},
+  {id:'dup', name:'another Singleton', sub:'new Logger()', t:['Singleton']}],
+ see:'One piece filling every socket: all callers share the very same object. That is the whole pattern — and also why it behaves like a global variable.'},
+'factory-method':{pieces:[
+  {r:'Client', fixed:1, s:[['Creator','runs anOperation()']]},
+  {r:'ConcreteCreator', t:['Creator'], s:[['Product','factoryMethod() makes']]},
+  {r:'ConcreteProduct', t:['Product']}],
+ see:'A line with one blank: the Creator’s routine is fixed, and the subclass decides which product goes into the “makes” socket.'},
+'abstract-factory':{pieces:[
+  {r:'Client', fixed:1, s:[['AbstractFactory','asks the factory']]},
+  {r:'ConcreteFactory', t:['AbstractFactory'], s:[['ProductA','makes ProductA'],['ProductB','makes ProductB']]},
+  {r:'ProductA', t:['ProductA']}, {r:'ProductB', t:['ProductB']}],
+ see:'One factory piece carries a whole matching set. Swap the factory piece and every product behind it changes together — the family can never be mixed.'},
+'builder':{pieces:[
+  {r:'Client', fixed:1, s:[['Director','asks']]},
+  {r:'Director', t:['Director'], s:[['Builder','runs the steps on']]},
+  {r:'ConcreteBuilder', t:['Builder'], s:[['Product','assembles']]},
+  {r:'Product', t:['Product']}],
+ see:'Pieces in a line: the Director knows the order of the steps, the Builder knows how to do each one, and the Product only appears at the very end.'},
+'prototype':{pieces:[
+  {r:'Client', fixed:1, s:[['Prototype','the original'],['Prototype','clone() gives']]},
+  {r:'ConcretePrototype', t:['Prototype']},
+  {id:'copy', name:'ConcretePrototype', sub:'a copy made by clone()', t:['Prototype']}],
+ see:'The copy has exactly the shape of the original. The client never names its class — it only needs something that can clone itself.'},
+'adapter':{pieces:[
+  {r:'Client', fixed:1, s:[['Target','pays through']]},
+  {r:'Adapter', t:['Target'], s:[['Adaptee','translates to']]},
+  {r:'Adaptee', t:['Adaptee'], no:'Wrong shape: this is the vendor’s plug, and that socket expects something else — and you may change neither side. That gap is exactly what the Adapter is for.'}],
+ see:'A different shape on each side: the Adapter is literally a plug adapter between two parts you cannot change.'},
+'bridge':{pieces:[
+  {r:'Client', fixed:1, s:[['Abstraction','uses']]},
+  {r:'RefinedAbstraction', t:['Abstraction'], s:[['Implementor','drives']]},
+  {id:'abs2', name:'RefinedAbstraction', sub:'another, e.g. BasicRemote', t:['Abstraction'], s:[['Implementor','drives']]},
+  {r:'ConcreteImplementor', t:['Implementor']},
+  {id:'imp2', name:'ConcreteImplementor', sub:'another, e.g. SonyTV', t:['Implementor']}],
+ see:'Two families joined by a single socket: any remote takes any device. 2 + 2 pieces give 4 combinations — with no extra class per combination. Try swapping them.'},
+'composite':{need:['comp2'], task:'Build a tree: put a Composite inside a Composite, and close every open socket with a Leaf.', pieces:[
+  {r:'Client', fixed:1, s:[['Component','opens']]},
+  {r:'Composite', t:['Component'], s:[['Component','child'],['Component','child']]},
+  {id:'comp2', name:'Composite', sub:'a folder inside a folder', t:['Component'], s:[['Component','child'],['Component','child']]},
+  {r:'Leaf', t:['Component']}, {id:'leaf2', name:'Leaf', sub:'another File', t:['Component']}, {id:'leaf3', name:'Leaf', sub:'another File', t:['Component']}],
+ see:'A folder has the same tab as a file, so a folder fits inside a folder. The same shape going in as coming out: that is the tree.'},
+'decorator':{need:['Decorator','dec2'], task:'Order an espresso with milk and syrup: stack both Decorators and end the line with the ConcreteComponent.', pieces:[
+  {r:'Client', fixed:1, s:[['Component','orders']]},
+  {r:'Decorator', t:['Component'], s:[['Component','wraps']]},
+  {id:'dec2', name:'Decorator', sub:'another, e.g. SyrupDecorator', t:['Component'], s:[['Component','wraps']]},
+  {r:'ConcreteComponent', t:['Component']}],
+ see:'Tab and socket are the same shape, so wrappers stack in any order — and the line always ends in the real thing.'},
+'facade':{pieces:[
+  {r:'Client', fixed:1, s:[['Facade','one simple call']]},
+  {r:'Facade', t:['Facade'], s:[['SubsystemA','checks stock'],['SubsystemB','takes payment']]},
+  {r:'SubsystemA', t:['SubsystemA'], no:'Wrong shape for this socket. Every subsystem has its own shape — and only the Facade has a socket for each of them, so the client needs none.'},
+  {r:'SubsystemB', t:['SubsystemB'], no:'Wrong shape for this socket. Every subsystem has its own shape — and only the Facade has a socket for each of them, so the client needs none.'}],
+ see:'One simple tab towards the client, a row of sockets behind it: the client never touches the subsystems.'},
+'flyweight':{pieces:[
+  {r:'Client', fixed:1, s:[['FlyweightFactory','asks for an oak']]},
+  {r:'FlyweightFactory', t:['FlyweightFactory'], s:[['Flyweight','pool: the one oak']]},
+  {r:'ConcreteFlyweight', t:['Flyweight'], dup:'The pool already holds an OakModel. The factory hands out that same one again instead of making another — sharing is the whole point.'},
+  {id:'fw2', name:'ConcreteFlyweight', sub:'a second, identical OakModel', t:['Flyweight'], dup:'The pool already holds an OakModel. The factory hands out that same one again instead of making another — sharing is the whole point.'}],
+ see:'One shared piece sits in the factory’s pool. A million trees all point at it and keep only their own position.'},
+'proxy':{need:['Proxy','RealSubject'], task:'Put a stand-in between the client and the real image: Client → Proxy → RealSubject.', pieces:[
+  {r:'Client', fixed:1, s:[['Subject','draws']]},
+  {r:'Proxy', t:['Subject'], s:[['Subject','loads when needed']]},
+  {r:'RealSubject', t:['Subject']}],
+ see:'The Proxy has the same tab as the real thing, so the client cannot tell them apart — plus one socket behind it for the real thing. It is the same shape as a Decorator; the intent differs: control access, not add features.'},
+'chain':{need:['ConcreteHandler1','ConcreteHandler2','h3'], task:'Line up all three support levels, ending with the one that has no “pass on” socket.', pieces:[
+  {r:'Client', fixed:1, s:[['Handler','asks']]},
+  {r:'ConcreteHandler1', t:['Handler'], s:[['Handler','or pass on to']]},
+  {r:'ConcreteHandler2', t:['Handler'], s:[['Handler','or pass on to']]},
+  {id:'h3', name:'ConcreteHandler3', sub:'the last resort, e.g. Manager', t:['Handler']}],
+ see:'One shape handed down the line: each handler either deals with the request or passes it into the next socket. The client only knows the first one.'},
+'command':{pieces:[
+  {r:'Invoker', fixed:1, s:[['Command','on press: execute()']]},
+  {r:'ConcreteCommand', t:['Command'], s:[['Receiver','tells']]},
+  {r:'Receiver', t:['Receiver'], no:'The button has no idea what a Light is — it only knows the Command shape. The command is the piece that carries the request to the receiver.'}],
+ see:'The button only knows the Command shape. What the command is wired to — here the light — stays hidden behind it, so any action can be queued, logged or undone.'},
+'interpreter':{need:['NonterminalExpression'], pieces:[
+  {r:'Client', fixed:1, s:[['AbstractExpression','evaluates']]},
+  {r:'NonterminalExpression', t:['AbstractExpression'], s:[['AbstractExpression','left'],['AbstractExpression','right']]},
+  {r:'TerminalExpression', t:['AbstractExpression']},
+  {id:'term2', name:'TerminalExpression', sub:'another, e.g. HasCoupon', t:['AbstractExpression']}],
+ see:'The same tree shape as Composite. Here every piece is a grammar rule, and the assembled tree is a sentence that can evaluate itself.'},
+'iterator':{pieces:[
+  {r:'Client', fixed:1, s:[['Iterator','next() / hasNext()']]},
+  {r:'ConcreteIterator', t:['Iterator'], s:[['Aggregate','walks through']]},
+  {r:'Aggregate', t:['Aggregate'], no:'The client has no socket for the collection itself — it must not care how the tracks are stored. It only ever holds an Iterator.'}],
+ see:'The client only ever touches the Iterator’s tab. How the collection is stored stays behind the second socket.'},
+'mediator':{pieces:[
+  {r:'Mediator', fixed:1, s:[['Colleague','coordinates'],['Colleague','coordinates'],['Colleague','coordinates']]},
+  {r:'ColleagueA', t:['Colleague']}, {r:'ColleagueB', t:['Colleague']}, {r:'ColleagueC', t:['Colleague']}],
+ see:'A star: every colleague plugs into the Mediator, and none of them has a socket for another colleague. Who talks to whom lives in one place.'},
+'memento':{pieces:[
+  {r:'Caretaker', fixed:1, s:[['Memento','keeps'],['Memento','keeps']]},
+  {r:'Originator', fixed:1, s:[['Memento','restore() reads']]},
+  {r:'Memento', t:['Memento']},
+  {id:'mem2', name:'Memento', sub:'an earlier Snapshot', t:['Memento']}, {id:'mem3', name:'Memento', sub:'an even earlier Snapshot', t:['Memento']}],
+ see:'A Memento is a sealed piece with no sockets: the Caretaker can hold a stack of them, but nothing can reach inside. Only the Originator knows how to read one back.'},
+'observer':{open:1, need:['ConcreteObserverA','ConcreteObserverB'], task:'Subscribe both observers to the Subject. One socket stays free — that is the point.', pieces:[
+  {r:'Subject', fixed:1, s:[['Observer','notifies'],['Observer','notifies'],['Observer','notifies']]},
+  {r:'ConcreteObserverA', t:['Observer']}, {r:'ConcreteObserverB', t:['Observer']}],
+ see:'A row of identical sockets: the Subject does not know who is plugged in, and there is always room for one more.'},
+'state':{need:['Context'], pieces:[
+  {r:'Client', fixed:1, s:[['Context','presses play']]},
+  {r:'Context', t:['Context'], s:[['State','current mode']]},
+  {r:'ConcreteStateA', t:['State']}, {r:'ConcreteStateB', t:['State']}],
+ see:'One socket, and the piece in it is the current mode. The shape is identical to Strategy — the difference is who swaps the piece: here the states replace each other.'},
+'strategy':{need:['Context'], pieces:[
+  {r:'Client', fixed:1, s:[['Context','checks out with']]},
+  {r:'Context', t:['Context'], s:[['Strategy','ships with']]},
+  {r:'ConcreteStrategyA', t:['Strategy']}, {r:'ConcreteStrategyB', t:['Strategy']}],
+ see:'One socket with interchangeable pieces: pull one algorithm out, push another in, and the Context never changes. Here the client chooses the piece.'},
+'template-method':{task:'The parent has two blank steps. Give it a subclass that fills them.', pieces:[
+  {r:'AbstractClass', fixed:1, sub:'fixed order: open → step1 → step2 → save', s:[['step1','step1()','steps'],['step2','step2()','steps']],
+   groupNo:'{P} fills only one of the blanks. A subclass has to implement every abstract step — leave one out and the class does not compile.'},
+  {r:'ConcreteClassA', t:['step1','step2']}, {r:'ConcreteClassB', t:['step1','step2']},
+  {id:'half', name:'HalfImporter', sub:'implements step1() only', t:['step1']}],
+ see:'The parent piece is the recipe, with blanks cut into it for the steps that vary. A subclass is the piece that fills exactly those blanks — the order of the recipe cannot be touched.'},
+'visitor':{pieces:[
+  {r:'ConcreteElementA', fixed:1, s:[['Visitor','accept( visitor )']]},
+  {id:'el2', fixed:1, name:'ConcreteElementB', sub:'e.g. Bathroom', s:[['Visitor','accept( visitor )']]},
+  {r:'ConcreteVisitor', t:['Visitor']},
+  {id:'vis2', name:'ConcreteVisitor', sub:'a new operation, e.g. Plumber', t:['Visitor']}],
+ see:'Every element has one socket shaped “Visitor”. A new operation is a new piece for that socket — the element classes are never reopened.'},
+};
+const PZ_ORDER=[...'SOLID', ...PATTERNS.map(x=>x.id)];
+const pzKey=id=>(SOLID_PUZZLES[id]?'solid:':'jig:')+id;
+const JIG_SPEC={};
+/* a pattern board → the same spec format the SOLID puzzles are written in */
+function puzzleSpec(id){
+  if(SOLID_PUZZLES[id]) return SOLID_PUZZLES[id];
+  if(JIG_SPEC[id]) return JIG_SPEC[id];
+  const b=JIGSAW[id], p=PAT[id], ex=EXAMPLES[id], shapes=['circle','square','tri'], of={};
+  const sh=t=>of[t]||(of[t]=shapes[Object.keys(of).length%shapes.length]);
+  b.pieces.forEach(q=>(q.s||[]).forEach(k=>sh(k[0])));              // the first thing anything needs gets the round shape
+  const need=b.need||[];
+  return JIG_SPEC[id]={
+    task:b.task||`Assemble ${p.name}: plug the pieces together until no socket on the board is left open.`,
+    pieces:b.pieces.map(q=>({...q, id:q.id||q.r, fixed:!!q.fixed, name:q.name||q.r,
+      sub:q.sub||(ex&&ex.map[q.r]?'e.g. '+ex.map[q.r][0]:''), tabs:(q.t||[]).map(sh), socks:(q.s||[]).map(([t,l,g])=>[sh(t),l,g])})),
+    goal:(on,board)=>(b.open||board.complete()) && need.every(on),
+    done:b.see,
+    bad:`// WITHOUT the pattern: ${p.pain}\n//\n// Assemble the puzzle to see ${p.name} as real, runnable Java.`,
+    good:()=>canonJava(p)};
+}
+/* the canonical program for a pattern — assembled exactly like tools/verify_codegen_java.py runs it */
+function canonJava(p){
+  const N={}; p.roles.forEach(([r])=>N[r]=r);
+  const pm=instantiatePattern(p.id, N);
+  return [`// ${p.name} — real, runnable Java: save under any name and run  java <file>.java`,
+          'import java.util.*;\nimport java.util.stream.*;', pm.demoText, ...pm.order.map(r=>emitClass(pm.classes[r]))].join('\n\n');
+}
+function pzGlyph(shape,cx,cy,fill){
+  const a=`fill="${fill}" stroke="${PZ_SHAPES[shape][1]}" stroke-width="1.6"`;
+  return shape==='circle' ? `<circle cx="${cx}" cy="${cy}" r="9" ${a}/>`
+       : shape==='square' ? `<rect x="${cx-9}" y="${cy-9}" width="18" height="18" rx="2" ${a}/>`
+       : shape==='tri'    ? `<path d="M ${cx+9} ${cy-10} L ${cx-9} ${cy} L ${cx+9} ${cy+10} Z" ${a}/>`
+       : shape==='clip'   ? `<path d="M ${cx-3} ${cy-8.5} A 9 9 0 1 1 ${cx-3} ${cy+8.5} Z" ${a}/>`     /* a circle with its tip cut off */
+       :                    `<path d="M ${cx+9} ${cy-9} L ${cx-9} ${cy-9} L ${cx-2} ${cy-3} L ${cx-9} ${cy+3} L ${cx-2} ${cy+9} L ${cx+9} ${cy+9} Z" ${a}/>`;
+}
+const pzBy=id=>pz.pieces.find(q=>q.id===id);
+function startPuzzle(id){
+  const pieces=puzzleSpec(id).pieces.map(sp=>{
+    const socks=(sp.socks||[]).map(([shape,label,group])=>({shape,label,group}));
+    const rows=Math.max(1,(sp.tabs||[]).length,socks.length);
+    return {...sp, tabs:sp.tabs||[], socks, at:null, h:46+(rows-1)*PZ.pitch,
+            w:Math.max(132, 30+Math.max(sp.name.length*7.6,(sp.sub||'').length*5.7)+(socks.length?Math.max(...socks.map(k=>k.label.length))*5.9+30:0))};
+  });
+  // the board: fixed pieces stack on the left, a welded block sits flush against its owner; loose pieces wait in a tray below
+  let x=0, y=0, rowH=0;
+  for(const q of pieces) if(q.fixed&&!q.weldTo){ q.x=0; q.y=y; y+=q.h+46; }
+  for(const q of pieces) if(q.weldTo){ const h=pieces.find(o=>o.id===q.weldTo); q.x=h.x+h.w; q.y=h.y; }
+  y+=40;
+  for(const q of pieces) if(!q.fixed){ if(x&&x+q.w>740){ x=0; y+=rowH+26; rowH=0; } q.x=x+16; q.y=y; x+=q.w+44; rowH=Math.max(rowH,q.h); }
+  pz={id, pieces, last:null, solved:false};
+  buildSide(); fitView();
+}
+/* plugged pieces sit flush against their host, tab in socket */
+function pzLayout(){
+  const place=q=>{ if(q.at){ const h=pzBy(q.at.host); place(h); q.x=h.x+h.w; q.y=h.y+q.at.i*PZ.pitch; } };
+  pz.pieces.forEach(place);
+}
+const pzUnder=(q,anc)=>{ for(;q&&q.at;q=pzBy(q.at.host)) if(q.at.host===anc.id) return true; return false; };
+/* why piece P cannot plug into host H at socket i ('' = it fits) */
+function pzFit(P,H,i){
+  for(let j=0;j<P.tabs.length;j++){
+    const k=H.socks[i+j];
+    if(!k) return 'shape';
+    if(k.shape!==P.tabs[j]) return 'shape';
+    if(pz.pieces.some(q=>q!==P&&q.at&&q.at.host===H.id&&i+j>=q.at.i&&i+j<q.at.i+q.tabs.length)) return 'taken';
+  }
+  const g=H.socks[i].group;                                         // a fused slot is one interface: fill all of it or none
+  return g && H.socks.filter(k=>k.group===g).length>P.tabs.length ? 'group' : '';
+}
+function pzDrop(P, prev){
+  const spec=puzzleSpec(pz.id), tx=P.x-PZ.inset, ty=P.y+PZ.y0;
+  let best=null, text=null, ok=false;
+  for(const H of pz.pieces){
+    if(H===P || pzUnder(H,P)) continue;
+    H.socks.forEach((k,i)=>{ const d=Math.hypot(H.x+H.w-PZ.inset-tx, H.y+PZ.y0+i*PZ.pitch-ty); if(d<32&&(!best||d<best.d)) best={H,i,d}; });
+  }
+  if(best){
+    const why=pzFit(P,best.H,best.i), k=best.H.socks[best.i];
+    if(!why){ P.at={host:best.H.id, i:best.i}; ok=true; text=P.yes||`${P.name} clicks into “${k.label}” — the shapes match.`; }
+    else text= why==='taken' ? (P.dup||'That socket is taken — drag the other piece out first.')
+             : why==='group' ? best.H.groupNo.replace('{P}', P.name)
+             : P.no || `Shape = type: ${P.name} has a ${PZ_SHAPES[P.tabs[0]][0]} tab, but “${k.label}” is a ${PZ_SHAPES[k.shape][0]} socket.`;
+  }else{
+    const D=pz.pieces.find(H=>H.deny&&H!==P && P.x<H.x+H.w && P.x+P.w>H.x && P.y<H.y+H.h && P.y+P.h>H.y);
+    if(D) text=D.deny;
+  }
+  if(text && !ok){ P.x=prev.x; P.y=prev.y; P.at=prev.at; }          // it bounces back to where it was
+  pz.last=text?{id:P.id, ok, text}:null;
+  pzLayout();
+  const on=id=>{ let q=pzBy(id); const first=q.at?q.at.host+':'+q.at.i:''; while(q.at) q=pzBy(q.at.host); return q.fixed?first:''; };
+  const filled=(H,i)=>pz.pieces.some(q=>q.at&&q.at.host===H.id&&i>=q.at.i&&i<q.at.i+q.tabs.length);
+  const complete=()=>pz.pieces.every(H=>!(H.fixed||on(H.id)) || H.socks.every((k,i)=>filled(H,i)));   // no open socket anywhere on the board
+  if(ok && !pz.solved && spec.goal(on, {complete})){
+    pz.solved=true; progress[pzKey(pz.id)]=1; localStorage.setItem(LSKEY, JSON.stringify(progress)); updateProgressPill();
+  }
+  buildSide(); render();
+}
+function renderPuzzle(){
+  const spec=puzzleSpec(pz.id);
+  const depth=q=>(q.at?1+depth(pzBy(q.at.host)):0)+(drag&&drag.type==='pz'&&(q===drag.P||pzUnder(q,drag.P))?50:0);
+  edgesG.innerHTML=''; ghostG.innerHTML='';
+  nodesG.innerHTML=[...pz.pieces].sort((a,b)=>depth(a)-depth(b)).map(q=>{          // hosts first, so tabs sit IN their sockets
+    const fill=q.fixed?'#1b3355':'#1d4428', host=q.at&&pzBy(q.at.host), slots={};
+    q.socks.forEach((k,i)=>{ if(k.group) (slots[k.group]=slots[k.group]||[]).push(i); });
+    return `<g class="pz${q.fixed?' fixed':''}${pz.last&&pz.last.id===q.id?(pz.last.ok?' ok':' bad'):''}" data-id="${q.id}" transform="translate(${q.x},${q.y})">
+      <rect class="pzb" width="${q.w}" height="${q.h}" rx="9" fill="${fill}" stroke="${q.fixed?'#58a6ff':'#3fb950'}"/>
+      ${q.weldTo?`<path d="M0,5 V${q.h-5}" stroke="#f2cc60" stroke-width="5" stroke-dasharray="3 3"/>`:''}
+      ${Object.values(slots).map(ix=>`<rect x="${q.w-20}" y="${PZ.y0+ix[0]*PZ.pitch-14}" width="26" height="${(ix.length-1)*PZ.pitch+28}" rx="5" fill="${PZ.bg}" stroke="#f2cc60" stroke-width="1.6"/>`).join('')}
+      ${q.socks.map((k,i)=>{ const cy=PZ.y0+i*PZ.pitch;                    // a bite out of the right edge, open to the outside
+        return pzGlyph(k.shape, q.w-PZ.inset, cy, PZ.bg)+`<rect x="${q.w-1}" y="${cy-9}" width="6" height="18" fill="${PZ.bg}"/>`
+          +`<text class="pzl" x="${q.w-(k.group?27:22)}" y="${cy+4}" text-anchor="end">${escH(k.label)}</text>`; }).join('')}
+      ${host&&host.socks[q.at.i].group?`<rect x="-19" y="${PZ.y0-13}" width="20" height="${(q.tabs.length-1)*PZ.pitch+26}" rx="4" fill="${fill}"/>`:''}
+      ${q.tabs.map((t,j)=>{ const cy=PZ.y0+j*PZ.pitch;                     // a knob growing out of the left edge
+        return pzGlyph(t, -PZ.inset, cy, fill)+`<rect x="-1" y="${cy-8.5}" width="6" height="17" fill="${fill}"/>`; }).join('')}
+      <text class="title" x="16" y="19">${escH(q.name)}</text>
+      <text class="pzs" x="16" y="33">${escH(q.sub||'')}</text>
+    </g>`;
+  }).join('');
+  showCode(pz.solved ? '// AFTER — the pieces you assembled, as Java\n\n'+(typeof spec.good==='function'?spec.good():spec.good)
+                     : '// BEFORE — the code this puzzle starts from\n\n'+spec.bad);
+}
+
+/* =====================================================================
+   CODE MODE — write simple Java, Python or C++, see it as a picture.
+   parseJava() reads just enough Java (types, extends/implements, fields,
+   method signatures, bodies as text) and never refuses half-written code;
+   parsePython() and parseCpp() return the same thing for their languages.
+   codeRelations() turns it into five structural facts — isa, has1, hasN,
+   makes, uses — which become the wires. matchPattern() then looks for each
+   of the 23 patterns inside that graph: which class could play which
+   role so that the pattern's edges are there (an edge to an interface
+   also counts for a class that implements it). The best fits are shown
+   with who plays what and which wires are still missing; boxes of the
+   selected fit take the textbook layout and the textbook verbs.
+   Recognition is by SHAPE: it says what the code resembles, not what its
+   author intended — State and Strategy differ by one kind of wire.
+   ===================================================================== */
+const CODEKEY='neuralos-pattern-playground-code-v1';
+const CODE_SAMPLE=`// Write simple Java here — the picture above follows as you type.
+
+interface Shipping {
+  double cost(double weight);
+}
+
+class FlatRate implements Shipping {
+  public double cost(double weight) { return 5; }
+}
+
+class ByWeight implements Shipping {
+  public double cost(double weight) { return weight * 2; }
+}
+
+class Cart {
+  private Shipping shipping;
+  void setShipping(Shipping s) { shipping = s; }
+  double total(double weight) { return 20 + shipping.cost(weight); }
+}
+
+class Main {
+  public static void main(String[] args) {
+    Cart cart = new Cart();
+    cart.setShipping(new FlatRate());
+    System.out.println(cart.total(3));
+  }
+}
+`;
+const JMODS='public|private|protected|static|final|abstract|synchronized|default|native|transient|volatile|sealed|strictfp';
+function parseJava(src){
+  const txt=src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ').replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)'/g,'""');   // no comments, no string contents
+  const past=pastBrace;
+  const tidy=t=>String(t||'').replace(/\?\s*(extends|super)\s*/g,'').replace(/\?/g,'Object').replace(/\.\.\.$/,'[]').replace(/\s+/g,' ').trim();
+  const head=new RegExp('\\b((?:(?:'+JMODS+')\\s+)*)(class|interface|enum|record)\\s+([A-Za-z_]\\w*)\\s*(<[^{>]*>)?\\s*(\\([^)]*\\))?([^{;]*)\\{','g');
+  const mods=new RegExp('^((?:(?:'+JMODS+')\\s+)*)');
+  const types=[]; let m;
+  while((m=head.exec(txt))){
+    const end=past(txt, head.lastIndex), body=txt.slice(head.lastIndex, end-1), tail=m[6]||'', iface=m[2]==='interface';
+    const names=re=>{ const x=tail.match(re); return x?splitTop(x[1]).map(t=>t.replace(/<.*$/,'').trim()).filter(Boolean):[]; };
+    const c={name:m[3], kind:iface?'interface':/\babstract\b/.test(m[1])?'abstract':'class',
+             ext:names(/\bextends\s+(.+?)(?=\bimplements\b|$)/), impl:names(/\bimplements\s+(.+)$/), fields:[], methods:[], code:''};
+    const member=(h,b)=>{
+      h=h.replace(/@\w+(\s*\([^)]*\))?/g,' ').replace(/\s+/g,' ').trim(); if(!h) return;
+      const md=h.match(mods)[1], rest=h.slice(md.length);
+      const vis=/\bpublic\b/.test(md)?'+':/\bprivate\b/.test(md)?'-':/\bprotected\b/.test(md)?'#':iface?'+':'~', st=/\bstatic\b/.test(md);
+      let x=rest.match(/^(?:<[^>]+>\s+)?(?:([\w.<>\[\]?, ]+?)\s+)?([A-Za-z_]\w*)\s*\((.*)\)\s*(?:throws\b.*)?$/);
+      if(x){
+        const params=splitTop(x[3]).map(q=>q.replace(/\bfinal\s+/,'').trim()).filter(Boolean)
+          .map(q=>{ const k=q.lastIndexOf(' '); return {type:tidy(q.slice(0,k)), name:q.slice(k+1)}; });
+        c.methods.push({name:x[2], ret:tidy(x[1]), params, vis, st, abs:/\babstract\b/.test(md)});
+        if(st&&x[2]==='main') c.kind='client';                        // whoever has main() drives the rest
+        c.code+=' '+(b||''); return;
+      }
+      x=rest.match(/^([\w.<>\[\]?, ]+?)\s+([A-Za-z_]\w*)\s*(\[\])?\s*(?:=\s*(.*))?$/);
+      if(x){ c.fields.push({name:x[2], type:tidy(x[1])+(x[3]||''), vis, st}); c.code+=' '+(x[4]||''); }
+    };
+    let cur='';
+    for(let i=0;i<body.length;){                                       // members = whatever sits at brace depth 0 of the body
+      const ch=body[i];
+      if(ch==='{'){
+        const e=past(body,i+1), inner=body.slice(i+1,e-1);
+        if(/\)\s*(throws\b[^{]*)?$/.test(cur.trim())){ member(cur, inner); cur=''; }     // a method with a body
+        else{ c.code+=' '+inner; cur=/=/.test(cur)?cur+' ':''; }                             // {…} initialiser, init block or nested type
+        i=e; continue;
+      }
+      if(ch===';'){ member(cur, null); cur=''; i++; continue; }
+      cur+=ch; i++;
+    }
+    types.push(c); head.lastIndex=end;
+  }
+  return types;
+}
+/* ---------------------------------------------------------------------
+   THE SAME READING FOR PYTHON AND C++.
+   parsePython() and parseCpp() return what parseJava() returns, already
+   in its terms: types are written UML-style (Observer, List<Observer>),
+   every construction is spelled "new T(" in `code`, and whatever sits
+   outside the classes becomes a client box called main. So
+   codeRelations() and the matcher never learn which language was typed.
+   Python has no declared types: a type hint wins; without one the type is
+   guessed from the name (engine → Engine) and then from the methods that
+   are called on the value (whoever defines them all).
+   --------------------------------------------------------------------- */
+const CODE_LANGS={java:'Java', python:'Python', cpp:'C++'};
+const pastBrace=(str,i)=>{ let d=1; while(i<str.length&&d){ const ch=str[i++]; if(ch==='{') d++; else if(ch==='}') d--; } return i; };   // index just past the matching }
+const splitArgs=str=>{                                                 // split on commas outside () [] <> {}
+  const out=[]; let d=0, cur='';
+  for(const ch of str){
+    if('([<{'.includes(ch)) d++; else if(')]>}'.includes(ch)) d--;
+    if(ch===','&&d<=0){ out.push(cur); cur=''; } else cur+=ch;
+  }
+  if(cur.trim()) out.push(cur);
+  return out;
+};
+/* kinds are not written down in Python or C++: all methods blank → interface, some → abstract.
+   A base that turned out to be an interface is implemented, any other is extended. */
+function settleKinds(cs){
+  const by=Object.fromEntries(cs.map(c=>[c.name,c]));
+  for(const c of cs){
+    const ms=c.methods.filter(q=>!q.ctor), blank=ms.filter(q=>q.abs);
+    c.kind=blank.length&&blank.length===ms.length&&!c.fields.length ? 'interface' : blank.length ? 'abstract' : 'class';
+  }
+  for(const c of cs){ c.impl=c.bases.filter(b=>by[b]&&by[b].kind==='interface'); c.ext=c.bases.filter(b=>by[b]&&!c.impl.includes(b)); delete c.bases; }
+  return cs;
+}
+const clientBox=(funcs, code)=>({name:'main', kind:'client', ext:[], impl:[], fields:[], code,
+  methods:funcs.map(n=>({name:n, ret:'', params:[], vis:'+', st:true, abs:false}))});
+
+function parsePython(src){
+  // quoted type hints lose their quotes, other strings their contents, comments go
+  const txt=src.replace(/([A-Za-z_]\w*\s*:\s*|->\s*)(["'])([A-Za-z_][\w\[\], .|]*)\2/g,'$1$3')
+               .replace(/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*/g,(m,s)=>s?'""':'');
+  // logical lines: a bracket left open continues on the next line — but never across the start of a class or def (half-written code)
+  const lines=[]; let buf=null, depth=0;
+  const flush=()=>{ if(buf!==null&&buf.trim()) lines.push({ind:buf.match(/^[ \t]*/)[0].replace(/\t/g,'    ').length, t:buf.trim()}); buf=null; depth=0; };
+  for(const raw of txt.split('\n')){
+    if(depth>0 && /^\s*(class\s+\w|def\s+\w|@\w)/.test(raw)) flush();
+    buf=buf===null ? raw : buf+' '+raw.trim();
+    for(const ch of raw){ if('([{'.includes(ch)) depth++; else if(')]}'.includes(ch)) depth--; }
+    if(depth<=0) flush();
+  }
+  flush();
+  const pyType=t=>{                                                    // a type hint, written the UML way
+    t=String(t||'').trim().replace(/\btyping\./g,'').replace(/\s*\|\s*None\b|\bNone\s*\|\s*/g,'');
+    let x;
+    while((x=t.match(/^(?:Optional|Final|ClassVar|Type|type|Annotated)\[(.*)\]$/))) t=(splitArgs(x[1])[0]||'').trim();
+    if((x=t.match(/^(?:list|List|set|Set|frozenset|FrozenSet|tuple|Tuple|Sequence|Iterable|Iterator|Collection|deque|Deque|MutableSequence)(?:\[(.*)\])?$/)))
+      return x[1] ? 'List<'+pyType(splitArgs(x[1])[0])+'>' : 'List';
+    if((x=t.match(/^(?:dict|Dict|Mapping|MutableMapping|defaultdict|DefaultDict)(?:\[(.*)\])?$/)))
+      return x[1] ? 'Map<'+splitArgs(x[1]).map(pyType).join(', ')+'>' : 'Map';
+    return t==='None' ? '' : t.replace(/\[/g,'<').replace(/\]/g,'>');
+  };
+  const cs=[], top=[], funcs=[];
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i], m=L.t.match(/^class\s+([A-Za-z_]\w*)\s*(?:\((.*?)\))?\s*:?\s*(.*)$/);
+    if(!m){ const f=L.ind===0&&L.t.match(/^(?:async\s+)?def\s+([A-Za-z_]\w*)/); if(f) funcs.push(f[1]); else top.push(L.t); continue; }
+    const bases=splitArgs(m[2]||'').map(b=>b.trim()), hard=bases.some(b=>/\b(ABC|Protocol|ABCMeta)\b/.test(b));
+    const c={name:m[1], bases:bases.filter(b=>!/=/.test(b)).map(b=>b.replace(/\[.*$/,'').replace(/^.*\./,'')).filter(b=>b&&!/^(ABC|Protocol|object|Generic)$/.test(b)),
+             fields:[], methods:[], code:'', raw:[], hard, data:i>0&&/^@(\w+\.)?dataclass\b/.test(lines[i-1].t)};
+    let j=i+1; while(j<lines.length && lines[j].ind>L.ind) j++;
+    const body=lines.slice(i+1,j), mi=body.length?body[0].ind:0;
+    let deco=[];
+    for(let k=0;k<body.length;k++){
+      const B=body[k];
+      if(B.ind!==mi) continue;
+      if(B.t[0]==='@'){ deco.push(B.t); continue; }
+      let d=B.t.match(/^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\((.*)\)\s*(?:->\s*([^:]+?))?\s*:\s*(.*)$/) || B.t.match(/^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(?([^)]*)/);   // …or a def still being typed
+      if(d){
+        let e=k+1; while(e<body.length && body[e].ind>mi) e++;
+        const text=[d[4]||'', ...body.slice(k+1,e).map(x=>x.t)].filter(Boolean), tags=deco.join(' ');
+        const params=splitArgs(d[2]||'').map(p=>p.trim().replace(/^\*+/,'')).filter(p=>p&&p!=='self'&&p!=='cls'&&p!=='/')
+          .map(p=>{ const x=p.match(/^([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*(?:=.*)?$/); return x?{name:x[1], type:pyType(x[2])}:null; }).filter(Boolean);
+        c.methods.push({name:d[1], ret:pyType(d[3]), params, vis:/^__\w*[^_]$/.test(d[1])?'-':/^_[^_]/.test(d[1])?'#':'+',
+          st:/@(staticmethod|classmethod)\b/.test(tags), ctor:d[1]==='__init__'||d[1]==='__new__', body:text.join('\n'),
+          abs:/@abstractmethod\b/.test(tags) || (text.length>0&&text.every(t=>/^(""|raise\s+NotImplementedError\b.*)$/.test(t))&&text.some(t=>/^raise/.test(t))),
+          empty:text.every(t=>/^(pass|\.\.\.|"")$/.test(t))});
+        k=e-1; deco=[]; continue;
+      }
+      deco=[];
+      d=B.t.match(/^([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*(?:=(?!=)\s*(.*))?$/);              // a class-level name: annotated, assigned, or both
+      if(d && (d[2]!==undefined||d[3]!==undefined) && !/^(pass|return|raise|import|from|del|assert|global|nonlocal)$/.test(d[1])) c.raw.push({name:d[1], ann:d[2], rhs:d[3]||'', st:d[3]!==undefined&&!c.data});
+    }
+    for(const q of c.methods)                                             // self.x = … makes a field, cls.x = … a static one
+      for(const x of q.body.matchAll(/\b(self|cls)\.([A-Za-z_]\w*)\s*(?::\s*([^=\n]+?))?\s*=(?!=)\s*([^\n]*)/g))
+        c.raw.push({name:x[2], ann:x[3], rhs:x[4].trim(), st:x[1]==='cls', q});
+    cs.push(c); i=j-1;
+  }
+  // ---- second pass: every class is known now, so names can be resolved
+  const by=Object.fromEntries(cs.map(c=>[c.name,c])), K=cs.map(c=>c.name).join('|');
+  const anc=(n,acc=new Set())=>{ for(const b of (by[n]?by[n].bases:[])) if(by[b]&&!acc.has(b)){ acc.add(b); anc(b,acc); } return acc; };
+  const flat=s=>s.replace(/_/g,'').toLowerCase(), named={};
+  for(const c of cs){ const k=flat(c.name); named[k]=k in named ? null : c.name; }                  // strategy, door_state → Strategy, DoorState
+  const byName=n=>named[flat(n)] || named[flat(n).replace(/s$/,'')] || '';
+  const duck=(calls, own, within)=>{                                   // the one class (topmost of its family) that defines every method called
+    const ms=[...new Set(calls)]; if(!ms.length) return '';
+    let cand=cs.filter(c=>(!within||within.has(c.name)) && ms.every(m=>c.methods.some(q=>q.name===m)));
+    if(cand.length>1) cand=cand.filter(c=>c.name!==own);               // door.push() calling state.push(): the other one is meant
+    const roots=cand.filter(c=>![...anc(c.name)].some(a=>cand.some(o=>o.name===a)));
+    return roots.length===1 ? roots[0].name : '';
+  };
+  const callsOn=(text,recv)=>[...text.matchAll(new RegExp('(?<![\\w.])'+recv.replace(/\./g,'\\.')+'\\.([A-Za-z_]\\w*)\\s*\\(','g'))].map(x=>x[1]);
+  for(const c of cs){
+    for(const q of c.methods){
+      for(const p of q.params) if(!p.type) p.type=byName(p.name) || duck(callsOn(q.body, p.name), c.name);
+      if(q.empty && !q.abs) q.abs=c.hard || cs.some(o=>o!==c&&anc(o.name).has(c.name)&&o.methods.some(x=>x.name===q.name));   // a blank method is a promise only if someone keeps it
+    }
+    const all=c.methods.map(q=>q.body).join('\n'), fields={};
+    for(const r of c.raw){
+      const f=fields[r.name] || (fields[r.name]={name:r.name, type:'', many:false, st:false, vis:/^__/.test(r.name)?'-':/^_/.test(r.name)?'#':'+'});
+      f.st=f.st||r.st;
+      let t=pyType(r.ann);
+      const rhs=r.rhs, p=r.q&&r.q.params.find(v=>new RegExp('^'+v.name+'\\s*($|or\\b|if\\b)').test(rhs)), x=rhs.match(/^([A-Za-z_]\w*)\s*\(/);
+      if(!t) t=/^-?\d+$/.test(rhs)?'int':/^-?\d*\.\d+$/.test(rhs)?'float':/^""/.test(rhs)?'str':/^(True|False)\b/.test(rhs)?'bool':'';   // a literal says its own type
+      if(!t && /^\[|^\{|^(list|set|dict|tuple|deque|defaultdict|OrderedDict)\s*\(/.test(rhs)){ f.many=true; t=K&&(rhs.match(new RegExp('\\b('+K+')\\s*\\('))||[])[1] || ''; if(t) t='List<'+t+'>'; }
+      else if(!t && p) t=p.type;
+      else if(!t && x) t=x[1]==='cls'||/__new__\s*\(\s*cls/.test(rhs) ? c.name : by[x[1]] ? x[1] : '';
+      else if(!t && /__new__\s*\(\s*cls/.test(rhs)) t=c.name;
+      if(/^(List|Map)\b/.test(t)) f.many=true;
+      if(t && (!f.type || (f.type==='List'&&t!=='List'))) f.type=t;
+      if(p) (f.from=f.from||[]).push(p);                              // a parameter stored in the field is of the field's type
+    }
+    for(const f of Object.values(fields)){
+      const bare=f.name.replace(/^_+/,'');
+      if(f.many && !/</.test(f.type)){                                  // a list: what goes in, or what is done with what comes out
+        let el='';
+        for(const q of c.methods){
+          const x=q.body.match(new RegExp('\\bself\\.'+f.name+'\\.(?:append|add|insert|appendleft|push|extend)\\s*\\((?:[^,()]*,\\s*)?([A-Za-z_]\\w*)'));
+          if(x) el=el || (q.params.find(v=>v.name===x[1])||{}).type || (by[x[1]]?x[1]:'');
+        }
+        const loop=all.match(new RegExp('\\bfor\\s+([A-Za-z_]\\w*)\\s+in\\s+(?:list\\s*\\(\\s*)?self\\.'+f.name+'\\b'));
+        el=el || byName(bare) || (loop ? duck(callsOn(all, loop[1]), c.name) : '');
+        f.type=el ? 'List<'+el+'>' : 'List';
+      }
+      else{
+        const calls=callsOn(all, 'self.'+f.name);                       // the methods called through the field say what it is used AS
+        if(!f.type) f.type=byName(bare) || duck(calls, c.name);
+        else if(by[f.type]) f.type=duck(calls, c.name, anc(f.type)) || f.type;   // self.state = Closed() … self.state.push() → a DoorState
+      }
+      for(const p of f.from||[]) if(!p.type) p.type=f.type;
+      c.fields.push({name:f.name, type:f.type, vis:f.vis, st:f.st});
+    }
+  }
+  const norm=(code,own)=>{                                             // constructions spelled the Java way; a constructed local also names its type, as a Java declaration would
+    code=code.replace(/\b(?:super\s*\(\s*\)|object)\.__new__\s*\(\s*cls\b/g,'new '+own+'(').replace(/(?<![\w.])cls\s*\(/g,'new '+own+'(');
+    return !K ? code : code.replace(new RegExp('^([A-Za-z_]\\w*)\\s*=\\s*('+K+')\\s*\\(','gm'),'$2 $1 = new $2(').replace(new RegExp('(?<![\\w.]|new )('+K+')\\s*\\(','g'),'new $1(');
+  };
+  for(const c of cs){ c.code=norm(c.methods.map(q=>q.body).join('\n')+'\n'+c.raw.map(r=>r.rhs).join('\n'), c.name); delete c.raw; delete c.hard; delete c.data; }
+  settleKinds(cs);
+  const main=top.filter(t=>!/^(import|from)\b/.test(t)).join('\n');
+  if(K && !by.main && new RegExp('\\b('+K+')\\b').test(main)) cs.push(clientBox(funcs, norm(main,'')));
+  return cs;
+}
+
+const cppType=t=>{                                                     // a C++ type, written the UML way: no pointers, no smart pointers, containers as List<>
+  t=String(t||'').replace(/[A-Za-z_]\w*\s*::\s*/g,'').replace(/\b(const|static|mutable|volatile|inline|constexpr|typename|struct|class|virtual|explicit|friend)\b|[*&]/g,' ')
+    .replace(/\b(unsigned|signed|long|short)\s+(?=[a-z])/g,'').replace(/\s+/g,' ').trim();
+  let x, n=0;
+  while(n++<8 && (x=t.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|optional|reference_wrapper)\s*<([^<>]*(?:<[^<>]*>[^<>]*)*)>/))) t=t.replace(x[0], x[1].trim());
+  return t.replace(/\b(?:vector|list|deque|forward_list|set|unordered_set|multiset|array|stack|queue|priority_queue|initializer_list|span)\s*</g,'List<')
+          .replace(/\b(?:map|unordered_map|multimap)\s*</g,'Map<').replace(/\s*([<>,])\s*/g,'$1').replace(/,/g,', ');
+};
+function parseCpp(src){
+  const txt=src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ').replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)'/g,'""').replace(/^[ \t]*#[^\n]*/gm,' ');
+  const closing=(h,p)=>{ let d=0; for(let q=p;q<h.length;q++){ if(h[q]==='(') d++; else if(h[q]===')'&&!--d) return q; } return h.length; };
+  const inits=(tail,c)=>{ const t=tail.replace(/^[^:]*/,''); return c.bases.length ? t.replace(new RegExp('\\b('+c.bases.join('|')+')\\s*[({]','g'),'(') : t; };   // …but calling the base constructor there creates nothing
+  const head=/\b(class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?(?::([^{;]*))?\{/g;
+  const cs=[], spans=[]; let m;
+  while((m=head.exec(txt))){
+    if(/\benum\s*$/.test(txt.slice(Math.max(0,m.index-12), m.index))) continue;        // enum class
+    const end=pastBrace(txt, head.lastIndex), body=txt.slice(head.lastIndex, end-1);
+    spans.push([m.index, end]);
+    const c={name:m[2], fields:[], methods:[], code:'',
+             bases:splitArgs(m[3]||'').map(b=>b.replace(/\b(public|protected|private|virtual)\b/g,'').replace(/<.*$/,'').replace(/^.*::/,'').trim()).filter(Boolean)};
+    let acc=m[1]==='struct'?'+':'-', cur='';
+    const member=(h,b)=>{
+      let x; h=h.replace(/\s+/g,' ').trim();
+      while((x=h.match(/^(public|private|protected)\s*:(?!:)\s*/))){ acc={public:'+',private:'-',protected:'#'}[x[1]]; h=h.slice(x[0].length); }
+      h=h.replace(/^template\s*<[^>]*>\s*/,'').replace(/\[\[[^\]]*\]\]/g,'');
+      if(!h || /^(friend|using|typedef|static_assert|enum|class|struct|union)\b/.test(h)) return;
+      const st=/\bstatic\b/.test(h), p=h.indexOf('(');
+      if(p>0 && !/=/.test(h.slice(0,p).replace(/operator\s*\S+/,''))){                 // a "(" that is not part of an initialiser: a method
+        const pre=h.slice(0,p).replace(/\b(virtual|static|inline|explicit|constexpr)\b/g,' ').trim(), nm=pre.match(/(~?[A-Za-z_]\w*)$/);
+        const q=closing(h,p), tail=h.slice(q+1);
+        c.code+=' '+inits(tail, c)+' '+(b||'');                                        // a constructor's initialiser list is code too
+        if(!nm || nm[1][0]==='~' || /\boperator\b/.test(pre) || /=\s*delete\b/.test(tail)) return;
+        const params=splitArgs(h.slice(p+1,q)).map(s=>s.replace(/=.*$/,'').trim()).filter(s=>s&&s!=='void'&&s!=='...').map(s=>{
+          const k=s.match(/^(.*?)([A-Za-z_]\w*)$/);                                    // the last word is the name — unless it is all there is
+          return k&&/[\w>*&]\s*$/.test(k[1]) ? {type:cppType(k[1]), name:k[2]} : {type:cppType(s), name:''}; });
+        c.methods.push({name:nm[1], ret:cppType(pre.slice(0, pre.length-nm[1].length)), params, vis:acc, st, abs:/=\s*0\s*$/.test(tail.trim()), ctor:nm[1]===c.name});
+        return;
+      }
+      const parts=splitArgs(h.replace(/=.*$/,'')), cut=s=>s.trim().match(/^(.*?)([A-Za-z_]\w*)\s*(\[[^\]]*\])?$/), first=cut(parts[0]||'');   // a field — or several: Node *left, *right;
+      if(!first || !/\w/.test(first[1])) return;
+      for(const k of [first, ...parts.slice(1).map(cut)]) if(k) c.fields.push({name:k[2], type:cppType(first[1])+(k[3]?'[]':''), vis:acc, st});
+      c.code+=' '+(h.match(/=(.*)$/)||['',''])[1];
+    };
+    for(let i=0;i<body.length;){                                                       // members = whatever sits at brace depth 0 of the body
+      const ch=body[i];
+      if(ch==='{'){
+        const e=pastBrace(body,i+1);
+        if(/\(/.test(cur)){ member(cur, body.slice(i+1,e-1)); cur=''; }
+        else if(/\b(class|struct|enum|union)\b/.test(cur)) cur='';                   // a nested type
+        i=e; continue;                                                                 // otherwise a brace initialiser: the declaration goes on
+      }
+      if(ch===';'){ member(cur, null); cur=''; i++; continue; }
+      cur+=ch; i++;
+    }
+    cs.push(c); head.lastIndex=end;
+  }
+  // ---- outside the classes: method bodies written as Class::method() { … }, and free functions — main() among them
+  const by=Object.fromEntries(cs.map(c=>[c.name,c])), K=cs.map(c=>c.name).join('|');
+  let rest=txt; for(const [a,b] of spans) rest=rest.slice(0,a)+' '.repeat(b-a)+rest.slice(b);
+  const funcs=[]; let free='', cur='';
+  for(let i=0;i<rest.length;){
+    const ch=rest[i];
+    if(ch==='{'){
+      const h=cur.replace(/\s+/g,' ').trim(), p=h.indexOf('(');
+      if(p<0 && /\b(namespace|extern)\b/.test(h)){ cur=''; i++; continue; }           // step inside; its closing brace is skipped below
+      const e=pastBrace(rest,i+1), inner=rest.slice(i+1,e-1);
+      const q=p>0 && h.slice(0,p).match(/(?:([A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*::\s*)?(~?[A-Za-z_]\w*)\s*$/);
+      if(q && by[q[1]]) by[q[1]].code+=' '+inits(h.slice(closing(h,p)+1), by[q[1]])+' '+inner;
+      else if(q){ funcs.push(q[2]); free+=' '+h.slice(p)+' '+inner; }                  // its parameter types are mentions too
+      cur=''; i=e; continue;
+    }
+    if(ch===';'||ch==='}'){
+      const x=cur.match(/\b([A-Za-z_]\w*)\s*::\s*[A-Za-z_]\w*\s*=(.*)$/s);            // a static member defined at file scope
+      if(x && by[x[1]]) by[x[1]].code+=' '+x[2];
+      cur=''; i++; continue;
+    }
+    cur+=ch; i++;
+  }
+  const norm=code=>{                                                   // every way C++ constructs an object, spelled "new T(" — a named object also names its type
+    code=code.replace(/\bnew\s+(?:[A-Za-z_]\w*\s*::\s*)+/g,'new ').replace(/\bmake_(?:unique|shared)\s*<\s*(?:[A-Za-z_]\w*\s*::\s*)*([A-Za-z_]\w*)[^>]*>\s*\(/g,'new $1(')
+             .replace(/\bnew\s+([A-Za-z_]\w*)\s*(?=[;{,)\]])/g,'new $1(')
+             .replace(/\bauto(\s*[*&]?\s*[A-Za-z_]\w*\s*=\s*new\s+([A-Za-z_]\w*))/g,'$2$1');
+    return !K ? code : code.replace(new RegExp('(?<![\\w:.>~]|new )('+K+')\\s+([A-Za-z_]\\w*)\\s*(?=[;({])','g'),'$1 $2 = new $1(')
+                           .replace(new RegExp('(?<![\\w:.>~]|new )('+K+')\\s*[({]','g'),'new $1(');
+  };
+  for(const c of cs){
+    const x=c.code.match(new RegExp('\\bstatic\\s+'+c.name+'\\s*[*&]?\\s*([A-Za-z_]\\w*)'));       // static T instance; inside a method — the other way to write a singleton
+    if(x && !c.fields.some(f=>f.st&&f.type===c.name)) c.fields.push({name:x[1], type:c.name, vis:'-', st:true});
+    c.code=norm(c.code);
+  }
+  settleKinds(cs);
+  if(K && !by.main && (funcs.includes('main') || new RegExp('\\b('+K+')\\b').test(free))) cs.push(clientBox([...new Set(funcs)], norm(free)));
+  return cs;
+}
+const PARSERS={java:parseJava, python:parsePython, cpp:parseCpp};
+/* which language is this? Counted on marks only that language has; a tie means "cannot tell" and the picked language stays. */
+const LANG_MARKS={
+  python:/^[ \t]*(def\s+\w+\s*\(|class\s+\w+\s*(\([^)\n]*\))?\s*:\s*$|from\s+[\w.]+\s+import\b|@(staticmethod|classmethod|abstractmethod|property|dataclass)\b|elif\b|if\s+__name__)/gm,
+  cpp:/^[ \t]*(#\s*include\b|(public|private|protected)\s*:|virtual\b|using\s+namespace\b|template\s*<)|\bstd::|\bnullptr\b/gm,
+  java:/\b(interface|implements|extends)\s+[A-Za-z_]|\bpublic\s+(class|static|void|interface)\b|\bSystem\.out\b|\bimport\s+java|@Override\b/g};
+const guessLang=src=>{ const n=Object.entries(LANG_MARKS).map(([l,re])=>[l,(src.match(re)||[]).length]).sort((a,b)=>b[1]-a[1]); return n[0][1]>n[1][1] ? n[0][0] : null; };
+const CODE_SAMPLES={java:CODE_SAMPLE,
+python:`# Write simple Python here — the picture above follows as you type.
+from abc import ABC, abstractmethod
+
+
+class Shipping(ABC):
+    @abstractmethod
+    def cost(self, weight: float) -> float: ...
+
+
+class FlatRate(Shipping):
+    def cost(self, weight: float) -> float:
+        return 5
+
+
+class ByWeight(Shipping):
+    def cost(self, weight: float) -> float:
+        return weight * 2
+
+
+class Cart:
+    def __init__(self):
+        self.shipping = None
+
+    def set_shipping(self, shipping: Shipping):
+        self.shipping = shipping
+
+    def total(self, weight: float) -> float:
+        return 20 + self.shipping.cost(weight)
+
+
+cart = Cart()
+cart.set_shipping(FlatRate())
+print(cart.total(3))
+`,
+cpp:`// Write simple C++ here — the picture above follows as you type.
+#include <iostream>
+
+class Shipping {
+public:
+  virtual double cost(double weight) = 0;
+};
+
+class FlatRate : public Shipping {
+public:
+  double cost(double weight) override { return 5; }
+};
+
+class ByWeight : public Shipping {
+public:
+  double cost(double weight) override { return weight * 2; }
+};
+
+class Cart {
+  Shipping* shipping = nullptr;
+public:
+  void setShipping(Shipping* s) { shipping = s; }
+  double total(double weight) { return 20 + shipping->cost(weight); }
+};
+
+int main() {
+  Cart cart;
+  cart.setShipping(new FlatRate());
+  std::cout << cart.total(3) << std::endl;
+}
+`};
+/* what draws what, per language — the palette's cheat sheet in code mode */
+const CODE_HELP={
+java:[['interface Shape { }','a purple box'],['class Circle implements Shape','a dashed “implements” wire'],['class Dog extends Animal','an “extends” wire'],
+  ['Engine engine;','a field → “delegates to” (a list → “aggregates”)'],['new Wheel()','in a method → “creates”'],['','just mentioning another class → “requests”'],['main','a class with it → the green client box']],
+python:[['class Shape(ABC):','with only abstract methods → a purple box'],['class Circle(Shape):','an “implements” or “extends” wire'],
+  ['self.engine = engine','a field → “delegates to” (a list → “aggregates”)'],['Wheel()','in a method → “creates”'],['','calling or naming another class → “requests”'],['','code outside the classes → the green client box, main'],
+  ['engine: Engine','type hints help. Without one the type is guessed from the name (engine → Engine), then from the methods you call on it']],
+cpp:[['virtual double area() = 0;','a class with only these → a purple box'],['class Circle : public Shape','an “implements” or “extends” wire'],
+  ['Engine* engine;','a member → “delegates to” (std::vector → “aggregates”)'],['new Wheel() · make_unique<Wheel>() · Wheel w;','in a method → “creates”'],['','just mentioning another class → “requests”'],['int main()','the green client box']]};
+/* the five structural facts: isa · has1 · hasN · makes · uses */
+function codeRelations(cs){
+  const by=Object.fromEntries(cs.map(c=>[c.name,c])), rels=[], seen=new Set();
+  const add=(a,b,rel)=>{ const k=a+'|'+rel+'|'+b; if(by[b]&&!seen.has(k)){ seen.add(k); rels.push({a,b,rel}); } };
+  const anc=(n,acc=new Set())=>{ for(const t of [...(by[n]?by[n].ext:[]), ...(by[n]?by[n].impl:[])]) if(by[t]&&!acc.has(t)){ acc.add(t); anc(t,acc); } return acc; };
+  const words=t=>new Set(t.match(/[A-Za-z_]\w*/g)||[]);
+  for(const c of cs){
+    [...c.ext, ...c.impl].forEach(t=>add(c.name,t,'isa'));
+    const held={};                                                     // type → how many fields hold it (a collection counts as many)
+    for(const f of c.fields){
+      const many=/\[\]|\b(List|Set|Collection|Map|Deque|Queue|Stack|ArrayList|LinkedList|HashMap|HashSet|Iterable)\s*</.test(f.type);
+      for(const t of words(f.type)) if(!(f.st&&t===c.name)) held[t]=(held[t]||0)+(many?2:1);     // a static field of its own type is not a part
+    }
+    for(const t in held) add(c.name,t,held[t]>1?'hasN':'has1');        // left + right children are "many" as much as a list is
+    for(const x of c.code.matchAll(/\bnew\s+([A-Za-z_]\w*)\s*[(<]/g)) add(c.name,x[1],'makes');
+    const mention=c.code.replace(/\bnew\s+[A-Za-z_]\w*/g,' ')+' '+c.methods.map(q=>q.ret+' '+q.params.map(v=>v.type).join(' ')).join(' ');
+    for(const t of words(mention)) if(t!==c.name && !rels.some(r=>r.a===c.name&&r.b===t&&r.rel!=='makes')) add(c.name,t,'uses');
+  }
+  return {rels, anc};
+}
+const COARSE={implements:'isa', extends:'isa', delegates:'has', stores:'has', iterates:'has', aggregates:'has', notifies:'has', wraps:'has1',
+              composes:'hasN', creates:'makes', clones:'makes', requests:'uses', switches:'uses', visits:'uses'};
+const KIND_OK={interface:['interface','abstract'], abstract:['abstract','class'], class:['class','abstract'], client:['client','class']};
+/* what the five facts cannot see, checked on the class that would play the key role */
+const GUARD={
+  singleton:(map,by)=>by[map.Singleton].fields.some(f=>f.st&&f.type===map.Singleton),                       // holds itself in a static field
+  'template-method':(map,by)=>{ const ms=by[map.AbstractClass].methods; return ms.some(q=>q.abs)&&ms.some(q=>!q.abs&&!q.ctor&&q.name!==map.AbstractClass); },   // blank steps + a fixed routine
+};
+const relFits=(want,r)=>want==='has'?(r==='has1'||r==='hasN'):want==='uses'?(r==='uses'||r==='has1'||r==='hasN'):r===want;
+const REL_WORD={isa:'is a', has1:'holds a', hasN:'holds many', makes:'creates', uses:'uses'};
+/* the second (third) of a kind is illustration, not structure — one observer is still an Observer */
+const OPTIONAL={observer:['ConcreteObserverB'], strategy:['ConcreteStrategyB'], 'template-method':['ConcreteClassB'], mediator:['ColleagueC']};
+/* A pattern's shape IN CODE is read off its own canonical program — the same
+   parser, the same five facts — so recognition and the textbook Java can never
+   disagree. Roles = the program's classes. Edges come in three kinds:
+   req    — the pattern spec's own wires, typed by how the program really does
+            them: all of these must be found;
+   others — whatever else relates the roles in the program: they only rank
+            (that is what tells State from Strategy, Chain from Decorator);
+   client — the spec's client wires, as main() really does them: optional. */
+const SHAPE={};
+function patternShape(p){
+  if(SHAPE[p.id]) return SHAPE[p.id];
+  const cs=parseJava(canonJava(p)), R=codeRelations(cs), kids=b=>cs.filter(c=>R.anc(c.name).has(b)).map(c=>c.name);
+  const roles=cs.filter(c=>c.name!=='Main').map(c=>({r:c.name, kind:c.kind}));
+  const edges=R.rels.filter(x=>x.a!=='Main'&&x.b!=='Main').map(x=>({a:x.a, b:x.b, rel:x.rel}));
+  const near=(list,a,v,b)=>{                                           // the fact behind a spec wire: at b, at b's interface, or at a class that is a b
+    const fit=q=>q.a===a && (COARSE[v]==='isa' ? q.rel==='isa' : q.rel!=='isa'&&relFits(COARSE[v],q.rel));
+    return list.find(q=>fit(q)&&q.b===b) || list.find(q=>fit(q)&&R.anc(b).has(q.b)) || list.find(q=>fit(q)&&kids(b).includes(q.b));
+  };
+  for(const [a,v,b] of p.edges) if(a!=='Client'){ const e=near(edges,a,v,b); if(e) e.req=true; }   // a spec wire code cannot show (Memento "stores") is simply not asked for
+  if(p.roles.some(([,k])=>k==='client')){
+    roles.push({r:'Client', kind:'client'});
+    const mine=R.rels.filter(q=>q.a==='Main');
+    for(const [a,v,b] of p.edges) if(a==='Client'){
+      const x=near(mine,'Main',v,b) || mine.find(q=>q.rel!=='isa'&&(q.b===b||kids(b).includes(q.b)));
+      if(x && !edges.some(e=>e.a==='Client'&&e.b===x.b&&e.rel===x.rel)) edges.push({a:'Client', b:x.b, rel:x.rel});
+    }
+  }
+  const isa=new Set(roles.flatMap(x=>[...R.anc(x.r)].map(t=>x.r+'>'+t)));   // which roles are subtypes of which — and, by absence, which are NOT
+  return SHAPE[p.id]={roles, edges, isa, optional:OPTIONAL[p.id]||[]};
+}
+/* the best way the classes could play pattern p's roles → {shape, map: role→class, sat: [{k}] edges found, total: edges that applied}
+   — or sat = [] when a required wire cannot be found */
+function matchPattern(p, cs, R){
+  const shape=patternShape(p), E=shape.edges;
+  const roles=[], left=shape.roles.map(x=>({r:x.r, cand:cs.filter(c=>KIND_OK[x.kind].includes(c.kind)).map(c=>c.name)}));
+  while(left.length){                                                  // most-connected-to-what-is-placed first, so misfits show early
+    const deg=x=>E.filter(e=>(e.a===x.r&&(roles.some(o=>o.r===e.b)||e.b===x.r))||(e.b===x.r&&roles.some(o=>o.r===e.a))).length*10+E.filter(e=>e.a===x.r||e.b===x.r).length;
+    left.sort((x,y)=>deg(y)-deg(x)); roles.push(left.shift());
+  }
+  const kin=(x,y)=>x===y||R.anc(x).has(y)||R.anc(y).has(x);
+  const judge=(e,a,b)=>e.rel==='isa' ? (R.rels.some(r=>r.a===a&&r.b===b&&r.rel==='isa')||R.anc(a).has(b))
+    : e.a==='Client' ? R.rels.some(r=>r.a===a&&kin(r.b,b)&&relFits(e.rel,r.rel))     // a client may hold it in a field, or know it by its interface
+    : R.rels.some(r=>r.a===a&&r.b===b&&r.rel===e.rel);
+  let best={shape, map:{}, sat:[], total:E.length};
+  const go=(i,map,used)=>{
+    const sat=[]; let open=0, total=0;
+    for(let k=0;k<E.length;k++){
+      const e=E[k];
+      if(!(e.a in map)||!(e.b in map)){ open++; total++; continue; }
+      const a=map[e.a], b=map[e.b];
+      if(!a||!b){ if((!a&&shape.optional.includes(e.a))||(!b&&shape.optional.includes(e.b))) continue; if(e.req) return; total++; continue; }
+      total++;
+      if(judge(e,a,b)) sat.push({k}); else if(e.req) return;           // a required wire is missing: this casting is not the pattern
+    }
+    if(sat.length+open<best.sat.length) return;                        // cannot beat the best so far
+    if(i===roles.length){ if(sat.length>best.sat.length) best={shape, map:{...map}, sat, total}; return; }
+    const r=roles[i].r, related=(x,y)=>R.anc(map[x]).has(map[y]) && !shape.isa.has(x+'>'+y);
+    for(const c of [...roles[i].cand, null]){
+      if(c&&used.has(c)) continue;
+      map[r]=c;
+      // types the pattern keeps apart must be apart here too — an Adaptee that already is a Target needs no Adapter
+      if(c && r!=='Client' && Object.keys(map).some(o=>o!==r&&o!=='Client'&&map[o]&&(related(r,o)||related(o,r)))) continue;
+      if(c) used.add(c);
+      go(i+1,map,used);
+      if(c) used.delete(c);
+    }
+    delete map[r];
+  };
+  go(0,{},new Set());
+  return best;
+}
+const codeKey=l=>l==='java' ? CODEKEY : CODEKEY+'-'+l;   // each language keeps its own text
+function setCodeLang(l, keep){                        // keep: the editor's text IS that language — otherwise bring that language's own text back
+  code.lang=l; localStorage.setItem(CODEKEY+'-lang', l); $('#codeLang').value=l;
+  if(!keep){ $('#codeEdit').value=localStorage.getItem(codeKey(l))||CODE_SAMPLES[l]; code.pos={}; }
+  buildPalette();
+}
+function loadCode(txt, l){ $('#codeEdit').value=txt; code.pos={}; if(l&&l!==code.lang) setCodeLang(l, true); runCode(); }
+function paintCode(){                               // repaint the highlighted copy under the editor
+  const ed=$('#codeEdit'), hl=$('#codeHl');
+  hl.innerHTML=hlJava(ed.value, code.lang)+'\n ';              // a last line of its own, like the textarea shows after a trailing newline
+  hl.scrollTop=ed.scrollTop; hl.scrollLeft=ed.scrollLeft;
+}
+function runCode(keep){
+  const src=$('#codeEdit').value, g=guessLang(src);
+  if(g && g!==code.lang) setCodeLang(g, true);        // pasted or typed in another language: follow it
+  localStorage.setItem(codeKey(code.lang), src);
+  paintCode();
+  const cs=PARSERS[code.lang](src).slice(0,16), R=codeRelations(cs), by=Object.fromEntries(cs.map(c=>[c.name,c]));
+  const cast=h=>Object.values(h.map).filter(Boolean);
+  const hits=PATTERNS.map(p=>({p, ...matchPattern(p,cs,R)}))
+    .filter(h=>h.sat.length>=Math.min(3, h.shape.edges.length) && (!GUARD[h.p.id] || GUARD[h.p.id](h.map, by)))   // three wires of evidence, unless the whole pattern is smaller
+    .sort((x,y)=>y.sat.length/y.total-x.sat.length/x.total || y.sat.length-x.sat.length)
+    .filter((h,i,all)=>!all.slice(0,i).some(H=>H.sat.length>h.sat.length && cast(h).every(c=>cast(H).includes(c))))   // a smaller shape inside a bigger match is not news
+    .slice(0,3);
+  const sig=cs.map(c=>c.name).join()+'|'+hits.map(h=>h.p.id).join();
+  if(sig!==code.sig) code.active=0;
+  const refit=sig!==code.sig || keep===true;
+  Object.assign(code,{cs, hits, sig});
+  const hit=hits[code.active], plays={}, id=n=>'c_'+n;
+  if(hit) for(const [r,c] of Object.entries(hit.map)) if(c) plays[c]=r;
+  // boxes: a recognised class takes its role's textbook place, the rest line up below; a box you dragged stays where you put it
+  const spot=c=>hit&&plays[c.name]&&hit.p.pos[plays[c.name]];
+  const floorY=Math.max(-110,...cs.filter(spot).map(c=>spot(c)[1]*1.15))+190;
+  let k=0;
+  nodes=cs.map(c=>{
+    const members=parseMembers([
+      ...c.fields.map(f=>`${f.vis} ${f.st?'static ':''}${f.name}${f.type?': '+f.type:''}`),                              // Python may not say the type
+      ...c.methods.map(q=>`${q.vis} ${q.st?'static ':''}${q.name}(${q.params.map(v=>(v.name||'_')+(v.type?': '+v.type:'')).join(', ')})${q.ret&&q.ret!=='void'?': '+q.ret:''}${q.abs?'*':''}`)]);
+    const [w,h]=nodeDims(members), at=code.pos[c.name] || (spot(c) ? [spot(c)[0]*1.22, spot(c)[1]*1.15] : [100+(k%3)*300, floorY+Math.floor(k++/3)*190]);
+    const tag=KINDS[c.kind].tag+(plays[c.name]?' · plays '+plays[c.name]:'');
+    return {id:id(c.name), role:c.name, name:c.name, kind:c.kind, x:at[0], y:at[1], w:Math.max(w, c.name.length*7.5+24, tag.length*5.3+22), h,
+            members, customMembers:true, plays:plays[c.name],
+            ext:c.ext.filter(t=>by[t]).map(id), impl:c.impl.filter(t=>by[t]).map(id), rels:[]};
+  });
+  // wires: the plain reading of the code …
+  const node=Object.fromEntries(nodes.map(n=>[n.name,n]));
+  for(const r of R.rels) if(r.rel!=='isa')
+    node[r.a].rels.push({to:id(r.b), rel:r.rel, verb:r.rel==='makes'?'creates':r.rel==='uses'?'requests'
+      :r.rel==='has1'?(R.anc(r.a).has(r.b)?'wraps':'delegates'):(R.anc(r.a).has(r.b)||r.a===r.b?'composes':'aggregates')});
+  // … and, where the selected pattern explains a wire, the pattern's own verb for it (notifies, switches, visits …)
+  if(hit) for(const [ra,verb,rb] of hit.p.edges){
+    const a=hit.map[ra], b=hit.map[rb], want=COARSE[verb];
+    if(!a||!b||want==='isa') continue;
+    const rs=node[a].rels, ends=r=>r.to===id(b)||R.anc(b).has(r.to.slice(2));   // at that class, or at the interface it stands behind
+    const free=rs.find(r=>ends(r)&&!r.canon&&relFits(want,r.rel));
+    if(free){ free.verb=verb; free.canon=true; }
+    else{ const twin=rs.find(r=>ends(r)&&r.canon); if(twin&&!rs.some(r=>r.to===twin.to&&r.verb===verb)) rs.push({to:twin.to, verb, canon:true}); }
+  }
+  sel=null; rederive(); buildSide(); render();
+  if(refit) fitView();
+}
+function enterCode(){
+  const ed=$('#codeEdit');
+  if(!ed.value) setCodeLang(CODE_LANGS[localStorage.getItem(CODEKEY+'-lang')] ? localStorage.getItem(CODEKEY+'-lang') : 'java');
+  if(!(drawerEl.classList.contains('open') && drawerTab==='code')) setDrawer('code');
+  code.sig=''; runCode();
+}
+(function(){
+  const ed=$('#codeEdit'); let t=0;
+  ed.addEventListener('input',()=>{ paintCode(); clearTimeout(t); t=setTimeout(runCode, 250); });   // the text is see-through: paint at once
+  ed.addEventListener('scroll',paintCode);
+  const pick=$('#codeLang');
+  pick.innerHTML=Object.entries(CODE_LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  pick.onclick=ev=>ev.stopPropagation();              // the bar under it opens and closes the drawer
+  pick.onchange=()=>{ setCodeLang(pick.value); code.sig=''; runCode(); };
+  ed.addEventListener('keydown',ev=>{                 // Tab indents; Enter keeps the line's indent and deepens it after ":" or "{" — Python is unwritable without
+    if(ev.key!=='Tab' && ev.key!=='Enter') return;
+    const a=ed.selectionStart, tab=code.lang==='python'?'    ':'  ', line=ed.value.slice(ed.value.lastIndexOf('\n', a-1)+1, a);
+    ev.preventDefault();
+    ed.setRangeText(ev.key==='Tab' ? tab : '\n'+line.match(/^[ \t]*/)[0]+(/[:{]\s*$/.test(line)?tab:''), a, ed.selectionEnd, 'end');
+    ed.dispatchEvent(new Event('input'));               // setRangeText fires none, and the see-through text needs its repaint
+  });
+})();
+
+/* =====================================================================
    GUIDE — the page explained for someone who has never met a design
    pattern: what the boxes, wires and pins mean, SOLID in plain words,
    all 23 patterns in a sentence each, and how to learn with the modes.
@@ -1732,8 +3002,14 @@ function guideHTML(){
   <h3>4 · SOLID — five rules of thumb the patterns keep applying</h3>
   <p>SOLID is an acronym (coined by Robert C. Martin) for five habits that keep code easy to change. Most patterns are simply
      these rules applied to one recurring problem — each pattern’s card on the right says which, as yellow letters.</p>
-  ${SOLID.map(r=>row(r.k+' — '+r.name, r.plain+`<small>You are breaking it when you see: ${r.smell}</small><small>${
-      r.note || 'See it in: '+PATTERNS.filter(p=>p.solid.includes(r.k)).map(link).join(' · ')}</small>`)).join('')}
+  <p>Each rule is told several ways below, because a different one lands for different people: the rule itself, an everyday
+     picture with no code in it, a question to ask your own code, what breaking it looks like, a common misreading — and the
+     code before and after. Rather do than read? Every rule is a <a id="guidePz">jigsaw</a>, and ${SOLID_DRILL.length} short programs
+     wait in <a data-drill="">Which rule is broken?</a></p>
+  ${SOLID.map(r=>row(r.k+' — '+r.name, r.plain+`<div class="ways">${solidWays(r)}
+      <details><summary>Before → after, in Java</summary><pre class="java">${hlJava(SOLID_PUZZLES[r.k].bad)}</pre><pre class="java">${hlJava(SOLID_PUZZLES[r.k].good)}</pre></details>
+      <div>${r.note || 'See it in: '+PATTERNS.filter(p=>p.solid.includes(r.k)).map(link).join(' · ')}</div>
+      <div>Try it: <a data-pz="${r.k}">build it as a jigsaw</a> · <a data-drill="${r.k}">spot it in code</a></div></div>`)).join('')}
 
   <h3>5 · All 23 patterns, one sentence each</h3>
   ${['C','S','B'].map(c=>`<p><b>${FAMILY[c]}</b></p>`+PATTERNS.filter(p=>p.cat===c).map(p=>row(link(p), p.plain)).join('')).join('')}
@@ -1751,6 +3027,9 @@ function openGuide(){
   const g=$('#guide'); hidePopover();
   g.innerHTML=guideHTML(); g.style.display='block'; g.scrollTop=0;
   g.querySelector('#guideClose').onclick=closeGuide;
+  g.querySelector('#guidePz').onclick=()=>{ closeGuide(); $('#modeTabs button[data-mode="jig"]').click(); };
+  g.querySelectorAll('a[data-pz]').forEach(a=>a.onclick=()=>{ closeGuide(); $('#modeTabs button[data-mode="jig"]').click(); startPuzzle(a.dataset.pz); });
+  g.querySelectorAll('a[data-drill]').forEach(a=>a.onclick=()=>{ closeGuide(); $('#modeTabs button[data-mode="quiz"]').click(); setQuizKind('solid', a.dataset.drill); });
   g.querySelectorAll('a[data-ref]').forEach(a=>a.onclick=()=>{ closeGuide(); const r=$('#refSelect'); r.value=a.dataset.ref; r.onchange(); });
 }
 function closeGuide(){ $('#guide').style.display='none'; }
@@ -1765,8 +3044,29 @@ function buildPalette(){
     el.innerHTML='<h3>Method graph</h3><div style="font-size:12px;color:var(--muted)">This is what the method <i>does</i>: it runs left to right along the white execution wire.<br><br><b>Right-click</b> to add an action — calls on this class’s fields and parameters, loops over its lists, object creation, or any text you type as a print or a Java statement.<br><br>Drag a ▷ pin to insert right after that action. Click an action and press Del to remove it.<br><br>The Java drawer below shows the method as you build it. Esc returns to the class graph.</div>';
     return;
   }
+  if(mode==='code'){
+    el.innerHTML=`<h3>What draws what · ${CODE_LANGS[code.lang]}</h3>
+      <div style="font-size:12px;color:var(--muted);line-height:1.55">${CODE_HELP[code.lang].map(([c,w])=>(c?`<code>${escH(c)}</code><br>`:'')+'→ '+w).join('<br><br>')}</div>
+      <h3>Tips</h3><div style="font-size:12px;color:var(--muted)">Write <b>Java, Python or C++</b> — pick the language on the drawer’s bar, or just paste: it is recognised. Method bodies can stay empty — the shape comes from the declarations. <b>Load reference…</b> puts a textbook pattern (in Java) in the editor for you to change. Your code is kept in this browser, one text per language.</div>`;
+    return;
+  }
+  if(mode==='jig'){
+    const g=(shape,fill)=>`<svg width="30" height="26" viewBox="-15 -13 30 26">${pzGlyph(shape,0,0,fill||'#0f1115')}</svg>`;
+    el.innerHTML=`<h3>Reading the pieces</h3>
+      <div class="legend">${g('circle')}<span>A <b>socket</b> — a hole. The piece <i>needs</i> something of this shape: an interface.</span></div>
+      <div class="legend">${g('circle','#1d4428')}<span>A <b>tab</b> — a knob. The piece <i>is</i> this shape: it implements that interface.</span></div>
+      <div class="legend">${g('square')}${g('tri')}</div>
+      <div class="legend"><span><b>Shape = type.</b> Round, square, triangular: three different interfaces. Only matching shapes click together.</span></div>
+      <div class="legend">${g('clip','#1d4428')}<span>A <b>clipped tab</b> — a piece that claims a shape but cannot keep its promise.</span></div>
+      <div class="legend"><span>A <b>wide slot</b> joining several holes is one fat interface: all or nothing.</span></div>
+      <div class="legend"><span>A <b>welded</b> block (yellow seam) was made with <i>new</i> inside its owner: it cannot be swapped.</span></div>
+      <h3>How</h3><div style="font-size:12px;color:var(--muted)">Drag a piece so its tab meets a socket. Drag it away to unplug it. The Java drawer shows the code before, and after you solve it.</div>`;
+    return;
+  }
   if(mode==='quiz'){
-    el.innerHTML='<h3>Scenario drill</h3><div style="font-size:12px;color:var(--muted)">Read the scenario on the right, name the pattern. On answer, the canonical graph loads here for visual reinforcement.<br><br>The confusable neighbor is always among the choices — that’s the trap being trained.</div>';
+    el.innerHTML=quiz.kind==='solid'
+      ? '<h3>SOLID drill</h3><div style="font-size:12px;color:var(--muted)">'+SOLID_DRILL.length+' short programs, three per rule. Each one compiles — and breaks exactly one of the five rules.<br><br>Read the code, pick the rule. A wrong pick tells you what that rule would have asked instead.<br><br>Not sure what the letters mean? <b>? Guide</b> tells every rule several ways.</div>'
+      : '<h3>Scenario drill</h3><div style="font-size:12px;color:var(--muted)">Read the scenario on the right, name the pattern. On answer, the canonical graph loads here for visual reinforcement.<br><br>The confusable neighbor is always among the choices — that’s the trap being trained.</div>';
     return;
   }
   if(mode==='play'){
@@ -1811,6 +3111,61 @@ function renderPaletteUsed(){
 function famName(c){ return c==='C'?'Creational':c==='S'?'Structural':'Behavioral'; }
 function buildSide(){
   const s=$('#side'); s.innerHTML='';
+  $('#drill').style.display=mode==='quiz'&&quiz.kind==='solid' ? 'block' : 'none';
+  if(mode==='code'){
+    const n=code.cs.length, card=(h,i)=>{
+      const P=h.p, E=h.shape.edges, who=r=>h.map[r]?`${escH(h.map[r])} (${r})`:`a ${r}`;
+      const gone=r=>!h.map[r]&&h.shape.optional.includes(r);
+      const missing=E.filter((e,k)=>!h.sat.some(x=>x.k===k)&&!gone(e.a)&&!gone(e.b)).map(e=>`${who(e.a)} ${REL_WORD[e.rel]} ${who(e.b)}`);
+      return `<div id="brief" class="hit${i===code.active?' on':''}" data-i="${i}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><b>${P.name}</b><span class="catTag cat-${P.cat}" title="${FAMILY[P.cat]}">${famName(P.cat)}</span>
+          <span class="score">${h.sat.length} of ${h.total} wires</span></div>
+        <div class="plain"><b>In plain words:</b> ${P.plain}</div>
+        <div class="muted"><b style="color:var(--accent)">Who plays what:</b> ${Object.entries(h.map).filter(([,c])=>c).map(([r,c])=>`${escH(c)} = ${r}`).join(' · ')}</div>
+        ${missing.length?`<div class="muted"><b style="color:var(--warn)">The textbook version also has:</b> ${missing.join('; ')}</div>`:''}
+        <div class="muted"><b style="color:#f2cc60">SOLID:</b> ${solidChips(P)}${P.why}</div>
+        <div class="muted"><b style="color:var(--pick)">≠ neighbor</b> (easily confused with): ${P.neighbor}</div>
+        <div class="btnrow" style="margin-top:7px"><button class="small" data-ref="${P.id}">Textbook code</button><button class="small" data-jig="${P.id}">As a jigsaw</button></div></div>`;
+    };
+    s.innerHTML=`<h2>Your code, as a picture</h2>
+      <div style="font-size:12px;color:var(--muted)">Type simple Java, Python or C++ in the drawer below. Every class or interface becomes a box; inheritance, fields and object creation become wires. The shape is then compared with the 23 patterns.</div>
+      <div class="finding f-info"><span class="ic">i</span><span id="codeStat">${n} ${n===1?'class':'classes'} · ${edges.length} ${edges.length===1?'wire':'wires'}${n?'':' — nothing to draw yet'}</span></div>
+      ${code.hits.length ? `<h3 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Looks like</h3>`+code.hits.map(card).join('')
+        : n ? `<div id="brief">No pattern shape recognised yet.<div class="muted">That is normal — most code is not a pattern. A pattern needs a few classes that relate in a particular way: try an interface, two classes that implement it, and a class that holds a field of the interface type.</div></div>` : ''}`;
+    s.querySelectorAll('.hit').forEach(el=>el.onclick=ev=>{
+      const b=ev.target.closest('button');
+      if(b&&b.dataset.ref) return loadCode(canonJava(PAT[b.dataset.ref]), 'java');
+      if(b&&b.dataset.jig){ const id=b.dataset.jig; $('#modeTabs button[data-mode="jig"]').click(); return startPuzzle(id); }
+      code.active=+el.dataset.i; runCode(true);
+    });
+    return;
+  }
+  if(mode==='jig'){
+    const spec=pz&&puzzleSpec(pz.id), R=pz&&SOLID.find(x=>x.k===pz.id), P=pz&&PAT[pz.id];
+    const row=(id,label)=>`<div class="task-row${pz&&pz.id===id?' active':''}" data-k="${id}"><span class="done">${progress[pzKey(id)]?'✓':''}</span>${label}</div>`;
+    s.innerHTML=`<h2>Jigsaw</h2>
+      <div style="font-size:12px;color:var(--muted)">Every class is a jigsaw piece. A <b>socket</b> is what a piece needs (an interface); a <b>tab</b> is what a piece is. Shape = type, so a design either clicks together or it does not.</div>
+      ${spec?`<div id="brief"><div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><b>${R?R.k+' — '+R.name:P.name}</b>${P?`<span class="catTag cat-${P.cat}" title="${FAMILY[P.cat]}">${famName(P.cat)}</span>`:''}</div>
+        <div class="plain">${R?R.plain:'<b>In plain words:</b> '+P.plain}</div>
+        ${R?`<details class="ways"><summary>Say it another way</summary>${solidWays(R)}</details>`:''}
+        <div class="muted"><b style="color:var(--accent)">Your task:</b> ${spec.task}</div></div>
+        <div id="findings">${pz.last?`<div class="finding ${pz.last.ok?'f-ok':'f-extra'}"><span class="ic">${pz.last.ok?'✓':'✕'}</span><span>${escH(pz.last.text)}</span></div>`:''}</div>
+        <div id="successBox" style="display:${pz.solved?'block':'none'}"><h3>✓ ${R?R.name:P.name} — solved</h3>${spec.done}
+          ${R?`<div class="row"><b>You break this rule when you see:</b> ${R.smell}</div>`
+             :`<div class="row"><b>Without it:</b> ${P.pain}</div><div class="row"><b>SOLID:</b> ${solidChips(P)}${P.why}</div>`}
+          <div class="row">Open the <b>Java</b> drawer to see ${R?'the code after':'it as real, runnable code'}.</div>
+          <div class="btnrow" style="margin-top:8px"><button class="small primary" id="pzNext">Next puzzle →</button>${P?'<button class="small" id="pzGraph">Open as a class graph</button>':''}</div></div>
+        <div class="btnrow"><button class="small" id="pzReset">↺ reset pieces</button></div>`:''}
+      <h3 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">SOLID rules</h3>
+      <div class="tasklist">${SOLID.map(x=>row(x.k, `<b>${x.k}</b>&nbsp;— ${x.name}`)).join('')}</div>
+      ${['C','S','B'].map(c=>`<h3 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px">${famName(c)} patterns</h3>
+        <div class="tasklist">${PATTERNS.filter(x=>x.cat===c).map(x=>row(x.id, x.name)).join('')}</div>`).join('')}`;
+    s.querySelectorAll('.task-row').forEach(el=>el.onclick=()=>startPuzzle(el.dataset.k));
+    const nx=s.querySelector('#pzNext'); if(nx) nx.onclick=()=>startPuzzle(PZ_ORDER[(PZ_ORDER.indexOf(pz.id)+1)%PZ_ORDER.length]);
+    const gr=s.querySelector('#pzGraph'); if(gr) gr.onclick=()=>{ const r=$('#refSelect'); r.value=pz.id; r.onchange(); };
+    const rs=s.querySelector('#pzReset'); if(rs) rs.onclick=()=>startPuzzle(pz.id);
+    return;
+  }
   if(mode==='play'){
     const p=curTask?PAT[curTask.patternId]:null;
     s.innerHTML=`<h2>Playground</h2>
@@ -1839,8 +3194,12 @@ function buildSide(){
     if(curTask&&curTask.kind==='build') $('#taskDetail').innerHTML=patternBriefHTML(PAT[curTask.patternId],true);
   }
   if(mode==='quiz'){
-    s.innerHTML='<h2>Scenario → pattern</h2><div id="quizWrap"></div>';
-    renderQuiz();
+    const solid=quiz.kind==='solid';
+    s.innerHTML=`<h2>${solid?'Code → SOLID rule':'Scenario → pattern'}</h2>
+      <div class="btnrow" id="quizKind"><button class="small${solid?'':' on'}" data-k="pattern">Name the pattern</button><button class="small${solid?' on':''}" data-k="solid">Which SOLID rule is broken?</button></div>
+      <div id="quizWrap"></div>`;
+    s.querySelectorAll('#quizKind button').forEach(b=>b.onclick=()=>setQuizKind(b.dataset.k));
+    solid ? renderDrill() : renderQuiz();
     return;
   }
   if(mode==='fix'){
@@ -1864,6 +3223,8 @@ function buildSide(){
     }
   }
 }
+/* one rule, the other ways of saying it (the caller prints the rule itself, r.plain) */
+const solidWays=r=>`<div><b>Everyday:</b> ${r.life}</div><div><b>Ask your code:</b> ${r.ask}</div><div><b>You are breaking it when you see:</b> ${r.smell}</div><div><b>Careful:</b> ${r.not}</div>`;
 const solidChips=p=>[...p.solid].map(k=>{ const r=SOLID.find(x=>x.k===k); return `<span class="solid" title="${r.name} — ${r.plain}">${k}</span>`; }).join('');
 function patternBriefHTML(p, hideNeighbor){
   return `<div id="brief" style="margin-top:8px">
@@ -2681,9 +4042,17 @@ function instantiatePattern(pid, N, renames){
 }
 
 /* Tiny Java highlighter — paints the plain-text output for #codePre. */
-function hlJava(code){
+const HL_KW={
+ java:'abstract|class|interface|enum|record|extends|implements|new|return|this|super|private|public|protected|static|final|void|int|long|double|float|boolean|char|byte|short|if|else|for|while|do|switch|case|break|continue|import|package|null|true|false|instanceof|throw|throws|try|catch|finally|var',
+ python:'def|class|return|self|cls|if|elif|else|for|while|in|not|and|or|is|None|True|False|import|from|as|pass|raise|try|except|finally|with|lambda|yield|global|nonlocal|assert|break|continue|del|async|await|super',
+ cpp:'class|struct|public|private|protected|virtual|override|final|static|const|constexpr|void|int|long|double|float|bool|char|short|unsigned|signed|auto|new|delete|return|this|if|else|for|while|do|switch|case|break|continue|namespace|using|template|typename|nullptr|true|false|throw|try|catch|enum|inline|explicit|friend|operator|sizeof'};
+const HL_CM={java:/\/\/[^\n]*|\/\*[\s\S]*?\*\//, python:/#[^\n]*/, cpp:/\/\/[^\n]*|\/\*[\s\S]*?\*\/|^[ \t]*#[^\n]*/};
+const HL_ST={java:/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/, python:/"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/};
+const HL_RE={};
+function hlJava(code, lang='java'){                                    // lang: java | python | cpp — the code editor writes all three
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(abstract|class|interface|enum|record|extends|implements|new|return|this|super|private|public|protected|static|final|void|int|long|double|float|boolean|char|byte|short|if|else|for|while|do|switch|case|break|continue|import|package|null|true|false|instanceof|throw|throws|try|catch|finally|var)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Z][A-Za-z0-9_]*)\b|([a-z_$][\w$]*)(?=\s*\()/g;
+  const re=HL_RE[lang] || (HL_RE[lang]=new RegExp('('+HL_CM[lang].source+')|('+(HL_ST[lang]||HL_ST.java).source+')|\\b('+HL_KW[lang]+')\\b|\\b(\\d+(?:\\.\\d+)?)\\b|\\b([A-Z][A-Za-z0-9_]*)\\b|([a-z_$][\\w$]*)(?=\\s*\\()','gm'));
+  re.lastIndex=0;
   let out='', last=0, m;
   while((m=re.exec(code))){
     out+=esc(code.slice(last, m.index));
@@ -3159,12 +4528,15 @@ function genPatternCode(p){
 let lastCode='';                                 // plain text behind #codePre — explain-mode anchor
 function genCode(){
   const pre=$('#codePre'); if(!pre) return;
+  if(mode==='code') return;                                           // the editor IS the code
   if(!nodes.length){ lastCode=''; pre.innerHTML='<span class="cm">// empty canvas — add participants and wire them; real Java appears here</span>'; return; }
   const pid=curTask && curTask.patternId;
-  const txt = (pid && PATTERN_MODELS[pid]) ? genPatternCode(PAT[pid]) : javaProgramText();
+  showCode((pid && PATTERN_MODELS[pid]) ? genPatternCode(PAT[pid]) : javaProgramText());
+}
+function showCode(txt){
   lastCode=txt;
   // one span per line so explain-mode can light lines up without re-rendering
-  pre.innerHTML=hlJava(txt).split('\n').map((l,i)=>`<span class="cl" data-l="${i}">${l}</span>`).join('\n');
+  $('#codePre').innerHTML=hlJava(txt).split('\n').map((l,i)=>`<span class="cl" data-l="${i}">${l}</span>`).join('\n');
 }
 
 /* =====================================================================
@@ -3537,7 +4909,7 @@ function renderSeq(force){
 /* =====================================================================
    SCENARIO DRILL
    ===================================================================== */
-let quiz={cur:null, answered:false, streak:0};
+let quiz={cur:null, answered:false, streak:0, kind:'pattern'};   // kind: pattern (scenario → pattern) | solid (code → rule)
 function newQuiz(){
   const fresh=PATTERNS.filter(p=>!progress['quiz:'+p.id]);
   const pool=fresh.length?fresh:PATTERNS;
@@ -3590,6 +4962,54 @@ function answerQuiz(pid){
   });
 }
 
+/* ---------------------------------------------------------------------
+   SOLID DRILL — the second drill of this tab: a short program fills the
+   canvas, the five rules are the choices. A wrong pick is answered with
+   the question that rule would have asked, so the miss teaches too.
+   --------------------------------------------------------------------- */
+let drill={cur:null, pick:null};
+function newDrill(k){                                // k: only that rule's snippets
+  let pool=SOLID_DRILL.filter(d=>d.id!==drill.cur && (!k||d.k===k));
+  const fresh=pool.filter(d=>!progress['drill:'+d.id]); if(fresh.length) pool=fresh;
+  drill={cur:pool[Math.floor(Math.random()*pool.length)].id, pick:null};
+}
+function setQuizKind(k, rule){
+  quiz.kind=k; curTask=null; clearGraph();
+  if(k!=='solid'){ if(quiz.answered) newQuiz(); }    // its answer graph was just cleared
+  else if(rule!==undefined) newDrill(rule);
+  buildPalette(); buildSide();
+}
+function renderDrill(){
+  const w=$('#quizWrap'); if(!w) return;
+  if(!drill.cur) newDrill();
+  const d=SOLID_DRILL.find(x=>x.id===drill.cur), R=SOLID.find(r=>r.k===d.k), pick=SOLID.find(r=>r.k===drill.pick);
+  const done=SOLID_DRILL.filter(x=>progress['drill:'+x.id]).length;
+  w.innerHTML=`
+    <div style="font-size:12px;color:var(--muted);margin:4px 0 8px">cleared <b style="color:var(--ok)">${done}/${SOLID_DRILL.length}</b> programs · streak <b style="color:var(--pick)">${quiz.streak}</b></div>
+    <div id="brief">Read the code on the left.<div class="muted">It compiles — but its design breaks one of the five rules. Which one?</div></div>
+    <div class="quiz-choices">${SOLID.map(r=>`<button class="qc${pick?(r===R?' right':r===pick?' wrong':''):''}" data-k="${r.k}" ${pick?'disabled':''}><b>${r.k}</b> — ${r.name}<small>${r.plain}</small></button>`).join('')}</div>
+    ${pick?`<div class="btnrow" style="margin-top:8px"><button class="primary" id="qNext">Next program →</button><button class="small" id="qJig">${R.k} as a jigsaw</button></div>`:''}`;
+  $('#drill').innerHTML=`<div class="in"><h2>Which SOLID rule does this code break?</h2>
+    ${pick?'':'<p>Nothing is wrong with what it prints. The trouble is the design — it starts to hurt on the day somebody asks for a change.</p>'}
+    <pre class="java">${hlJava(d.code)}</pre>
+    ${pick?`<div id="quizFeedback">${pick===R
+        ? `<div class="finding f-ok"><span class="ic">✓</span><span><b>${R.name}.</b> ${escH(d.why)}</span></div>`
+        : `<div class="finding f-extra"><span class="ic">✕</span><span>Not ${pick.name} — that rule asks: “${pick.ask}”<br><b>${R.name}</b> is the one: ${escH(d.why)}</span></div>`}</div>
+      <div class="finding f-info" style="margin-top:6px"><span class="ic">→</span><span><b>The way out:</b> ${escH(d.fix)}</span></div>
+      <h3>${R.k} — ${R.name}</h3><p>${R.plain}</p><div class="ways">${solidWays(R)}</div>`:''}</div>`;
+  w.querySelectorAll('.qc').forEach(b=>b.onclick=()=>answerDrill(b.dataset.k));
+  const nx=w.querySelector('#qNext'); if(nx) nx.onclick=()=>{ newDrill(); renderDrill(); };
+  const jg=w.querySelector('#qJig'); if(jg) jg.onclick=()=>{ $('#modeTabs button[data-mode="jig"]').click(); startPuzzle(R.k); };
+}
+function answerDrill(k){
+  if(drill.pick) return;
+  const d=SOLID_DRILL.find(x=>x.id===drill.cur);
+  drill.pick=k;
+  if(k===d.k){ quiz.streak++; progress['drill:'+d.id]=1; localStorage.setItem(LSKEY, JSON.stringify(progress)); updateProgressPill(); }
+  else quiz.streak=0;
+  renderDrill();
+}
+
 /* =====================================================================
    HEADER WIRING
    ===================================================================== */
@@ -3597,6 +5017,10 @@ document.querySelectorAll('#modeTabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#modeTabs button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); mode=b.dataset.mode; curTask=null; clearGraph();
   buildPalette(); buildSide();
+  if(mode==='jig') startPuzzle(pz?pz.id:'S');
+  drawerEl.classList.toggle('edit', mode==='code');
+  $('#tabCode').textContent=mode==='code' ? '✎ Your code — type here' : '⌁ Java — real code';
+  if(mode==='code') enterCode();
 });
 (function fillRef(){
   const sel=$('#refSelect');
@@ -3608,6 +5032,8 @@ document.querySelectorAll('#modeTabs button').forEach(b=>b.onclick=()=>{
   sel.onchange=()=>{
     if(!sel.value) return;
     const p=PAT[sel.value];
+    if(mode==='code'){ sel.value=''; return loadCode(canonJava(p), 'java'); }   // the textbook program (it is Java), ready to edit
+    if(mode==='jig' || (mode==='quiz'&&quiz.kind==='solid')){ const v=sel.value; $('#modeTabs button[data-mode="play"]').click(); sel.value=v; }   // a reference is a class graph
     curTask={kind:'ref', patternId:p.id};
     loadGraph(p.roles, p.edges, p.pos);
     buildSide();
@@ -3618,7 +5044,9 @@ $('#btnConcrete').onclick=()=>{ concrete=!concrete; refreshDims(); render(); };
 $('#btnCheck').onclick=checkGraph;
 $('#btnHint').onclick=hint;
 $('#btnSolution').onclick=loadSolution;
-$('#btnClear').onclick=()=>{ clearGraph(); const b=$('#findings'); if(b) b.innerHTML=''; const s=$('#successBox'); if(s) s.style.display='none'; };
+$('#btnClear').onclick=()=>{ if(mode==='jig'&&pz) return startPuzzle(pz.id);   // Clear = reset the puzzle
+  if(mode==='code'){ $('#codeEdit').value=''; code.pos={}; return runCode(); }
+  clearGraph(); const b=$('#findings'); if(b) b.innerHTML=''; const s=$('#successBox'); if(s) s.style.display='none'; };
 const drawerEl=$('#codeDrawer');
 let drawerTab='code';
 
@@ -3664,7 +5092,7 @@ $('#tabCode').onclick=()=>setDrawer('code');
 $('#tabSeq').onclick=()=>setDrawer('seq');
 $('#btnCopy').onclick=ev=>{
   ev.stopPropagation();
-  const txt=$('#codePre').textContent;
+  const txt=mode==='code' ? $('#codeEdit').value : $('#codePre').textContent;
   const b=$('#btnCopy');
   const done=ok=>{ b.textContent=ok?'copied ✓':'copy failed'; setTimeout(()=>{ b.textContent='copy'; }, 1200); };
   if(navigator.clipboard && navigator.clipboard.writeText)
@@ -3676,7 +5104,7 @@ $('#btnCopy').onclick=ev=>{
   }
 };
 function updateProgressPill(){
-  const total=PATTERNS.length*2+FIXTASKS.length; // 23 build + 23 scenario + 6 fix
+  const total=PATTERNS.length*3+FIXTASKS.length+SOLID.length+SOLID_DRILL.length; // 23 build + 23 scenario + 23 jigsaw + 6 fix + 5 SOLID puzzles + 15 SOLID drill programs
   const done=Object.keys(progress).length;
   $('#doneCount').textContent=done; $('#totalCount').textContent=total;
 }
@@ -3685,7 +5113,8 @@ function updateProgressPill(){
 window.PG={
   get nodes(){return nodes}, get edges(){return edges}, get mode(){return mode},
   get curTask(){return curTask}, get view(){return view}, get progress(){return progress},
-  get quiz(){return quiz},
+  get quiz(){return quiz}, get drill(){return drill}, SOLID_DRILL, setQuizKind,
+  parsePython, parseCpp, guessLang, setCodeLang, CODE_SAMPLES, hlJava,
   PATTERNS, PAT, VERB, VERBS, KINDS, SOLID, SEQ, FIXTASKS, EXAMPLES, PATTERN_MODELS, instantiatePattern,
   get concrete(){return concrete},
   addNode, addEdge, removeEdge, loadGraph, clearGraph, checkGraph, loadSolution,
@@ -3694,6 +5123,8 @@ window.PG={
   buildModel, buildClass, emitJava, emitClass,
   applyVerb, unapplyVerb, deriveEdges, stampPattern, showActionMenu,
   get body(){return body}, openBody, closeBody, bodyOf, openGuide, closeGuide,
+  get pz(){return pz}, PZ, SOLID_PUZZLES, JIGSAW, PZ_ORDER, puzzleSpec, startPuzzle,
+  get code(){return code}, runCode, parseJava, codeRelations, matchPattern, patternShape, canonJava, CODE_SAMPLE,
   edgeCodeLines, memberFindings, sabotageMember,
 };
 

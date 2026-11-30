@@ -27,10 +27,10 @@ light up its edge). **The semantic-model migration is complete.**
 ## Pieces
 
 - **`pattern-playground.html`** — self-contained, zero-dependency node editor
-  in the style of Unreal Engine Blueprints. Four modes: free playground, build-from-zero tasks, fix-the-
-  sabotage tasks, scenario drill. UML member compartments per participant,
+  in the style of Unreal Engine Blueprints. Six modes: free playground, build-from-zero tasks, fix-the-
+  sabotage tasks, scenario drill, Code, Jigsaw. UML member compartments per participant,
   vertical inheritance routing, per-pattern GoF sequence diagrams in the bottom
-  drawer, real-code generation (below), localStorage progress (52 tasks).
+  drawer, real-code generation (below), localStorage progress (95 tasks).
   Serve over localhost (`python3 -m http.server`) — `file://` won't do.
   Playground mode: double-click a node header to rename, double-click its
   member compartment to edit methods.
@@ -79,6 +79,108 @@ light up its edge). **The semantic-model migration is complete.**
   (`VERB_PLAIN`, `SOLID`, `PLAIN`, `KINDS.*.plain`) next to the pattern
   specs.
 
+  **SOLID, told several ways.** One wording never lands for everybody, so
+  each of the five rules is told five ways from the `SOLID` table: the rule
+  (`plain`), an everyday picture with no code in it (`life` — the cook, the
+  waiter and the cashier; the taxi driver who "does not do left turns"), a
+  question to put to your own code (`ask`), what breaking it looks like
+  (`smell`) and the common misreading (`not` — S is not "one method per
+  class", D is not "never use `new`"). The Guide shows all five plus the
+  Java before and after, and links each rule to its jigsaw and its drill;
+  a rule's jigsaw board has the same text under "Say it another way".
+
+  **Which rule is broken?** The Scenario drill tab has a second drill:
+  15 short Java programs (`SOLID_DRILL`, three per rule) fill the canvas
+  one at a time, and the five rules — each with its one-sentence meaning —
+  are the choices. Every program compiles and breaks one rule. A wrong pick
+  is answered with the question *that* rule would have asked, then the
+  right rule and why; either way the page adds the way out and the rule
+  told all five ways. L and I are kept apart on purpose: the L programs are
+  a child class changing what its parent already does, the I programs an
+  interface asking for too much.
+
+  **Code — write simple Java, Python or C++, see it as a picture.** The
+  bottom drawer becomes a syntax-highlighted editor; the canvas redraws as
+  you type. Pick the language on the drawer's bar, or just paste: text that
+  is clearly another language switches the picker by itself, and each
+  language keeps its own text. Every class or
+  interface is a box, `implements` / `extends`, fields, `new` and mentions
+  become wires (a field → "delegates to", a list or two fields of one type →
+  "aggregates" / "composes", `new` → "creates"). The parser is deliberately
+  lenient — signatures matter, bodies may be empty, half-written code never
+  breaks the picture. The shape is then compared with the 23 patterns and
+  the side panel says what it looks like: who plays which role, how many
+  wires of the pattern are there, what the textbook version also has, the
+  plain words, SOLID letters and the confusable neighbor. Recognised
+  classes are tagged "plays Context" on the box, take the textbook layout
+  and get the pattern's own verbs on their wires ("switches behavior",
+  "notifies"). *Load reference…* drops a textbook program into the editor
+  to change; your code is kept in the browser.
+
+  Three readers, one picture. `parsePython()` and `parseCpp()` return what
+  `parseJava()` returns — classes, kinds, fields, method signatures, body
+  text — already translated: types are written UML-style (`Observer`,
+  `List<Observer>`, whether that was `list[Observer]` or
+  `std::vector<std::shared_ptr<Observer>>`), every construction is spelled
+  `new T(` (Python's `T()`, C++'s `make_unique<T>()` and `T name;`), and
+  the code outside the classes — module-level Python, C++ `main()` and free
+  functions — becomes a client box called `main`. Kinds are worked out
+  rather than declared: all methods blank (`@abstractmethod`,
+  `raise NotImplementedError`, a `pass` body some subclass overrides, C++
+  `= 0`) is an interface, some blank is abstract. C++ method bodies written
+  outside the class (`Door::push() { … }`) are credited to their class.
+  Python has no declared types, so a type hint wins; without one the type
+  is guessed from the name (`engine` → `Engine`, `listeners` →
+  `Listener`), then from the methods called on the value (the topmost
+  class that defines them all), and a field set to `Closed()` but used as
+  `self.state.push()` is widened to the base that defines `push`. The same
+  Strategy program in the three languages gives the same boxes, wires and
+  recognition — that is a test.
+
+  Recognition is by shape, not intent. Each pattern's shape is read off its
+  own canonical program with the same parser (so the two cannot disagree):
+  the spec's wires are required, the program's other relations only rank —
+  that is what separates State from Strategy (remove the states' calls back
+  into the context and the same classes read as Strategy). Composite and
+  Interpreter are the same shape in code and are both offered. All 23
+  canonical programs are read back as their own pattern.
+
+  **Jigsaw.** The five SOLID rules and all 23 patterns as jigsaw boards —
+  28 in one list. A piece is
+  a class; a *socket* (a hole in its right edge) is something it needs — an
+  interface; a *tab* (a knob on its left edge) is what it is. Shape = type:
+  round, square and triangular connectors are three different interfaces,
+  and a tab only clicks into a socket of its own shape. Each rule is then
+  something you can feel while dragging pieces:
+  **S** — one piece with three tabs fills `ReportJob`, but you cannot swap
+  its sender without pulling out all three jobs; **O** — discounts chain
+  onto `Checkout`'s open socket while the jagged "if/else patch" fits
+  nowhere; **L** — the Penguin whose `fly()` throws has a clipped tab that
+  no `Bird` socket takes; **I** — one wide slot (a fat interface) demands
+  every tab at once, three small sockets take the simple devices; **D** —
+  the old `OrderService` has its database welded on with `new`, the new one
+  has a `Database` socket that takes the fake. A piece that breaks the rule
+  bounces back and says why; solving a board shows the lesson and swaps the
+  Java drawer from the smelly "before" to the "after" you assembled.
+  Boards are data (`SOLID_PUZZLES`: pieces, tabs, sockets, goal, lessons).
+
+  The 23 pattern boards use the same pieces, with one twist: an interface
+  is not a piece but a *shape*. So each pattern becomes a silhouette you
+  assemble — Adapter is a piece with a different shape on each side,
+  Decorator and Chain are lines of same-shaped tab-and-socket pieces,
+  Composite and Interpreter are trees, Strategy and State are one socket
+  with interchangeable pieces, Observer a row of identical sockets, Mediator
+  a star, Facade one tab in front of many sockets, Template Method a parent
+  with blank steps that a subclass fills all at once, Singleton one piece in
+  every socket. Pieces that break the pattern bounce with the reason (the
+  vendor SDK does not fit the client, a second Singleton is refused, a
+  subclass that implements one step of two "does not compile"). A solved
+  board shows what its shape means, the pain the pattern removes, its SOLID
+  letters, the canonical runnable Java in the drawer, and a link to the
+  same pattern as a class graph. Boards are the compact `JIGSAW` table
+  (role, tabs, sockets), with names and examples taken from the pattern
+  specs.
+
   **Real-code generator (Java).** The bottom drawer emits real, runnable
   Java, not stubs: `CODEGEN` holds per-pattern *building blocks* — one
   complete implementation per role, all 23 patterns — assembled from
@@ -119,7 +221,7 @@ light up its edge). **The semantic-model migration is complete.**
   so any MCP client can run drills conversationally. Single source of truth:
   it extracts the data blocks from `pattern-playground.html` at startup via
   node — server and UI cannot drift. Registered project-scope in `.mcp.json`.
-- **`tests/pattern-playground.e2e.html`** — zero-dependency e2e suite (53
+- **`tests/pattern-playground.e2e.html`** — zero-dependency e2e suite (72
   tests) driving the real page in an iframe with real PointerEvents.
 - **`tools/run_playground_e2e.py`** — headless runner on Playwright
   chromium-headless-shell. `python3 tools/run_playground_e2e.py`, exit 0 = green.

@@ -198,6 +198,47 @@ loops with bodies stay inside `raw` cards. Call arguments are filled
 automatically (same-named parameter, `this`, or a default) and are not
 editable per pin yet.
 
+## Code mode — the model, read from Java (2026-11-29)
+
+The inverse projection: text → model. `parseJava()` is a lenient reader
+(types, extends/implements, fields, method signatures, bodies kept as
+text), `codeRelations()` reduces a program to five structural facts —
+`isa`, `has1`, `hasN`, `makes`, `uses` — and `runCode()` builds ordinary
+nodes from them (`ext` / `impl` refs + rel records), so the renderer,
+pins and derived edges are the same ones every other mode uses. The canvas
+is read-only there: the code is the source of truth.
+
+Recognition (`matchPattern`) is a small subgraph search: which class could
+play which role. A pattern's shape is not a hand-written table — it is
+`patternShape(p)`, the same parser run over the pattern's canonical
+program. Spec edges found there are *required*; the program's remaining
+relations and the client's wires only *rank*. Roles the pattern keeps
+apart (no inheritance between them) must be apart in the user's code.
+Two small hand tables remain: `OPTIONAL` (the second observer / strategy /
+subclass, the third colleague) and `GUARD` (what five facts cannot see:
+Singleton's static self-reference, Template Method's abstract steps).
+
+### Three languages, one reader contract (2026-11-30)
+
+Python and C++ did not get their own pipeline. `PARSERS[lang]` all return
+the `parseJava()` shape, and the two new readers translate while reading,
+so `codeRelations()`, `patternShape()`, `matchPattern()` and the renderer
+are untouched: types UML-style (`T`, `List<T>`), constructions spelled
+`new T(` in `code`, loose top-level code as a `client` class named `main`,
+kinds settled afterwards by `settleKinds()` (all methods blank →
+interface, some → abstract; an interface base is `impl`, any other `ext`).
+Pattern shapes still come from the canonical *Java* programs — the shape
+is language-neutral once it is five facts.
+
+Python's missing types are inferred in a fixed order: type hint → the
+assigned expression (a literal, a constructor call, a typed parameter) →
+the name (`door_state` ↔ `DoorState`) → duck typing (the one topmost class
+defining every method called on the value). A field with a concrete type
+is widened to the ancestor through which it is actually used. Classes with
+no common base stay unrelated — there is nothing in the text to relate
+them. `guessLang()` counts marks only one language has and switches the
+editor when one language clearly leads; a tie changes nothing.
+
 ## Decisions taken
 
 - **Edge-first gestures stay.** The "a pattern IS its typed edge set" pedagogy

@@ -34,7 +34,8 @@ const tick=ms=>new Promise(r=>setTimeout(r, ms));
 
 function freshFrame(clearStorage=true){
   return new Promise((res, rej)=>{
-    if(clearStorage){ localStorage.removeItem(LSKEY); localStorage.removeItem(LAYKEY); }   // same-origin: storage is shared with the iframe
+    if(clearStorage){ localStorage.removeItem(LSKEY); localStorage.removeItem(LAYKEY);
+      Object.keys(localStorage).filter(k=>k.startsWith('neuralos-pattern-playground-code-v1')).forEach(k=>localStorage.removeItem(k)); }   // same-origin: storage is shared with the iframe
     const to=setTimeout(()=>rej(new Error('iframe load timeout')), 8000);
     frame.onload=()=>{
       clearTimeout(to);
@@ -927,6 +928,609 @@ test('explanations: the verb list says what a relationship would mean for these 
   assert(hint.textContent.includes('Boss') && hint.textContent.includes('Worker') && hint.textContent.includes('hands the work over'),
     'sentence uses the two node names: '+hint.textContent);
   assert(hint.querySelector('code'), 'and shows a line of Java');
+});
+
+/* ---- SOLID told several ways + the "which rule is broken?" drill ---- */
+test('solid: the guide tells every rule several ways, with code before and after, and links to its jigsaw', async ()=>{
+  const w=await freshFrame();
+  w.document.getElementById('btnGuide').click();
+  const g=w.document.getElementById('guide');
+  for(const r of w.PG.SOLID){
+    for(const way of ['plain','life','ask','smell','not']) assert(r[way] && g.textContent.includes(r[way]), r.k+' is missing the “'+way+'” telling');
+    assert(g.querySelector(`a[data-pz="${r.k}"]`) && g.querySelector(`a[data-drill="${r.k}"]`), r.k+' links to its jigsaw and its drill');
+  }
+  eq(g.querySelectorAll('details pre.java').length, 10, 'before and after Java for each of the five rules');
+  assert(g.querySelector('details pre.java .kw'), 'the code is highlighted');
+  g.querySelector('a[data-pz="L"]').click();
+  eq(g.style.display, 'none', 'the link closes the guide');
+  eq(w.PG.mode+':'+w.PG.pz.id, 'jig:L', 'and opens that rule’s board');
+  assert(w.document.querySelector('#side details.ways').textContent.includes(w.PG.SOLID[2].life), 'the board’s panel can say the rule another way');
+});
+
+test('solid drill: 15 programs, three per rule; a right pick is recorded and shows the way out', async ()=>{
+  const w=await freshFrame(), D=w.PG.SOLID_DRILL;
+  eq([...'SOLID'].map(k=>D.filter(d=>d.k===k).length).join(), '3,3,3,3,3', 'three programs per rule');
+  eq(new Set(D.map(d=>d.id)).size, 15, 'ids are unique');
+  for(const d of D) assert(d.code.includes('class ') && d.why && d.fix, d.id+' is incomplete');
+  w.document.querySelector('#modeTabs button[data-mode="quiz"]').click();
+  const page=w.document.getElementById('drill');
+  eq(page.style.display, 'none', 'the tab still opens on the pattern scenarios');
+  w.document.querySelector('#quizKind button[data-k="solid"]').click();
+  eq(page.style.display, 'block', 'the program fills the canvas');
+  const d=D.find(x=>x.id===w.PG.drill.cur);
+  eq(page.querySelector('pre.java').textContent, d.code, 'the program is shown as written');
+  eq(w.document.querySelectorAll('.qc').length, 5, 'the five rules are the choices');
+  assert(!page.textContent.includes(d.fix), 'the way out is not shown before answering');
+  w.document.querySelector(`.qc[data-k="${d.k}"]`).click();
+  assert(w.document.querySelector('#quizFeedback .f-ok').textContent.includes(d.why), 'right pick: says what goes wrong');
+  eq(w.PG.progress['drill:'+d.id], 1, 'and is recorded');
+  const R=w.PG.SOLID.find(r=>r.k===d.k);
+  assert(page.textContent.includes(d.fix) && page.textContent.includes(R.life) && page.textContent.includes(R.ask), 'the page adds the way out and the rule told several ways');
+  w.document.getElementById('qNext').click();
+  assert(w.PG.drill.cur!==d.id && !w.PG.drill.pick, 'next: a different, unanswered program');
+});
+
+test('solid drill: a wrong pick says what that rule would have asked; leaving the drill hides the page', async ()=>{
+  const w=await freshFrame();
+  w.document.getElementById('btnGuide').click();
+  w.document.querySelector('#guide a[data-drill="I"]').click();          // "spot it in code" from the guide
+  eq(w.PG.mode+':'+w.PG.quiz.kind, 'quiz:solid', 'the guide link opens the drill');
+  const d=w.PG.SOLID_DRILL.find(x=>x.id===w.PG.drill.cur);
+  eq(d.k, 'I', 'on a program for that rule');
+  w.document.querySelector('.qc[data-k="S"]').click();
+  const fb=w.document.querySelector('#quizFeedback .f-extra').textContent;
+  assert(fb.includes(w.PG.SOLID[0].ask) && fb.includes('Interface Segregation') && fb.includes(d.why), 'wrong pick: the picked rule’s question, then the real one: '+fb);
+  assert(!w.PG.progress['drill:'+d.id], 'a miss is not recorded');
+  assert(w.document.querySelector('.qc[data-k="I"]').classList.contains('right') && w.document.querySelector('.qc[data-k="S"]').classList.contains('wrong'), 'buttons mark right and wrong');
+  w.document.querySelector('.qc[data-k="I"]').click();
+  assert(!w.PG.progress['drill:'+d.id], 'answering twice changes nothing');
+  w.document.querySelector('#quizKind button[data-k="pattern"]').click();
+  eq(w.document.getElementById('drill').style.display, 'none', 'back to scenarios: the page is gone');
+  assert(w.document.querySelector('.qc[data-p]'), 'and the pattern choices are back');
+  w.PG.setQuizKind('solid');
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  eq(w.document.getElementById('drill').style.display, 'none', 'another tab: the page is gone');
+});
+
+/* ---- SOLID puzzles: classes as jigsaw pieces ---- */
+function openPuzzle(w, k){
+  w.document.querySelector('#modeTabs button[data-mode="jig"]').click();
+  w.PG.startPuzzle(k);
+}
+const piece=(w, id)=>w.PG.pz.pieces.find(p=>p.id===id);
+function dragPiece(w, id, dx, dy){          // real pointer drag of one piece by a world-space delta
+  const P=piece(w, id), svg=w.document.getElementById('svg'), r=svg.getBoundingClientRect(), v=w.PG.view;
+  const at=(x, y)=>[r.left+v.x+x*v.k, r.top+v.y+y*v.k];
+  const a=at(P.x+P.w/2, P.y+P.h/2), b=at(P.x+P.w/2+dx, P.y+P.h/2+dy);
+  fire(w, w.document.querySelector(`.pz[data-id="${id}"]`), 'pointerdown', a[0], a[1]);
+  fire(w, svg, 'pointermove', b[0], b[1]);
+  fire(w, svg, 'pointerup', b[0], b[1]);
+}
+function plug(w, id, host, i){              // bring the piece's first tab onto socket i of the host
+  const P=piece(w, id), H=piece(w, host);
+  dragPiece(w, id, H.x+H.w-P.x, H.y+i*w.PG.PZ.pitch-P.y);
+  return w.PG.pz.last;
+}
+
+test('solid puzzles: all five rules have a board, a task, a lesson and before/after Java', async ()=>{
+  const w=await freshFrame();
+  eq(Object.keys(w.PG.SOLID_PUZZLES).join(''), 'SOLID', 'one puzzle per rule');
+  for(const k of 'SOLID'){
+    const z=w.PG.SOLID_PUZZLES[k];
+    assert(z.task && z.done && z.bad && z.good && typeof z.goal==='function', k+' is incomplete');
+    assert(z.pieces.some(p=>p.fixed) && z.pieces.some(p=>!p.fixed), k+' needs a board and a tray');
+  }
+  eq(w.document.getElementById('totalCount').textContent, '95', 'the 5 rule puzzles, 23 pattern boards and 15 drill programs count as tasks');
+});
+
+test('solid puzzles: S — the three-job piece fits but cannot swap one job; three small pieces solve it', async ()=>{
+  const w=await freshFrame(); openPuzzle(w, 'S');
+  assert(w.document.querySelectorAll('.pz').length===6 && w.document.querySelectorAll('.node').length===0, 'the board shows pieces, not class nodes');
+  let r=plug(w, 'god', 'job', 0);
+  assert(r.ok && piece(w, 'god').at.host==='job', 'ReportManager covers all three sockets');
+  assert(r.text.includes('THREE jobs'), 'and says why that is a problem: '+r.text);
+  r=plug(w, 'sms', 'job', 2);
+  assert(!r.ok && r.text.includes('taken'), 'the sender cannot be swapped on its own');
+  eq(piece(w, 'sms').at, null, 'rejected piece bounced back to the tray');
+  dragPiece(w, 'god', 0, 420);                         // pull the big piece out
+  eq(piece(w, 'god').at, null, 'dragging a piece away unplugs it');
+  plug(w, 'b', 'job', 0); plug(w, 'f', 'job', 1); plug(w, 'm', 'job', 2);
+  assert(!w.PG.pz.solved, 'e-mail is not what was asked for');
+  dragPiece(w, 'm', 0, 420); r=plug(w, 'sms', 'job', 2);
+  assert(r.ok && w.PG.pz.solved, 'three one-job pieces with SmsSender solve it');
+  eq(w.PG.progress['solid:S'], 1, 'progress recorded');
+  eq(w.document.getElementById('successBox').style.display, 'block', 'lesson shown');
+  assert(w.document.getElementById('codePre').textContent.includes('AFTER') && w.document.getElementById('codePre').textContent.includes('class ReportJob'), 'drawer shows the code after');
+  const s=piece(w, 'sms'), j=piece(w, 'job');
+  assert(Math.abs(s.x-(j.x+j.w))<0.01 && Math.abs(s.y-(j.y+2*w.PG.PZ.pitch))<0.01, 'a plugged piece sits flush against its socket');
+});
+
+test('solid puzzles: O, L, I and D reject the rule-breaking piece with its lesson and accept the honest design', async ()=>{
+  const w=await freshFrame();
+  openPuzzle(w, 'O');
+  let r=plug(w, 'patch', 'co', 0);
+  assert(!r.ok && r.text.includes('closed for modification'), 'O: the if/else patch fits nowhere: '+r.text);
+  plug(w, 'st', 'co', 0); plug(w, 'bf', 'st', 0);
+  assert(!w.PG.pz.solved, 'O: two of three discounts is not done');
+  plug(w, 'cp', 'bf', 0);
+  assert(w.PG.pz.solved, 'O: discounts chain onto the open socket');
+  dragPiece(w, 'st', 0, 300);                          // the chain travels with the piece it hangs on
+  const bf=piece(w, 'bf'), st=piece(w, 'st');
+  assert(Math.abs(bf.x-(st.x+st.w))<0.01, 'O: pieces plugged into a moved piece follow it');
+
+  openPuzzle(w, 'L');
+  r=plug(w, 'pb', 'fly', 0);
+  assert(!r.ok && r.text.includes('promise'), 'L: the Penguin that cannot fly does not fit Bird: '+r.text);
+  plug(w, 'ea', 'fly', 0); plug(w, 'sp', 'fly', 1);
+  r=plug(w, 'pw', 'fly', 0);
+  assert(!r.ok, 'L: a square tab does not fit a round socket');
+  plug(w, 'pw', 'walk', 0);
+  assert(w.PG.pz.solved, 'L: honest subtypes fill both shows');
+
+  openPuzzle(w, 'I');
+  r=plug(w, 'pr', 'v1', 0);
+  assert(!r.ok && r.text.includes('fake') && r.text.includes('SimplePrinter'), 'I: one tab cannot fill the fat slot: '+r.text);
+  assert(plug(w, 'all', 'v1', 0).ok && !w.PG.pz.solved, 'I: only the device that does everything fits the fat interface');
+  plug(w, 'pr', 'v2', 0); plug(w, 'sc', 'v2', 1);
+  assert(w.PG.pz.solved, 'I: small sockets take the small devices');
+
+  openPuzzle(w, 'D');
+  const fk=piece(w, 'fk'), old=piece(w, 'w');
+  dragPiece(w, 'fk', old.x+20-fk.x, old.y+4-fk.y);     // drop it on the welded OrderService
+  assert(w.PG.pz.last && !w.PG.pz.last.ok && w.PG.pz.last.text.includes('welded'), 'D: nothing can replace a welded-on dependency');
+  plug(w, 'fk', 's', 0);
+  assert(w.PG.pz.solved, 'D: the socketed OrderService accepts the fake database');
+  eq(['S','O','L','I','D'].filter(k=>w.PG.progress['solid:'+k]).join(''), 'OLID', 'solved puzzles are remembered');
+});
+
+test('solid puzzles: Clear resets the board, and loading a reference leaves the puzzle mode', async ()=>{
+  const w=await freshFrame(); openPuzzle(w, 'D');
+  plug(w, 'fk', 's', 0);
+  w.document.getElementById('btnClear').click();
+  assert(piece(w, 'fk').at===null && !w.PG.pz.solved, 'Clear puts the pieces back');
+  loadRef(w, 'observer');
+  eq(w.PG.mode, 'play', 'a reference is a class graph — back to the playground');
+  eq(w.document.querySelectorAll('.node').length, w.PG.PAT['observer'].roles.length, 'reference rendered');
+  eq(w.document.querySelectorAll('.pz').length, 0, 'no puzzle pieces left on the canvas');
+});
+
+/* ---- jigsaw boards for all 23 patterns ---- */
+function onBoard(w, q){ while(q.at) q=piece(w, q.at.host); return !!q.fixed; }
+function solveBoard(w){                    // plug loose pieces, in tray order, into the first socket that takes them
+  for(let round=0; round<12 && !w.PG.pz.solved; round++){
+    let moved=false;
+    for(const P of w.PG.pz.pieces){
+      if(P.fixed || P.at || w.PG.pz.solved) continue;
+      search: for(const H of w.PG.pz.pieces){
+        if(H===P || !onBoard(w, H)) continue;
+        for(let i=0;i<H.socks.length;i++){ const r=plug(w, P.id, H.id, i); if(r && r.ok){ moved=true; break search; } }
+      }
+    }
+    if(!moved) break;
+  }
+  return w.PG.pz.solved;
+}
+
+test('jigsaw: every one of the 23 patterns has a board that can be assembled by dragging pieces', async ()=>{
+  const w=await freshFrame();
+  eq(w.PG.PZ_ORDER.length, 28, '5 SOLID rules + 23 patterns in one list');
+  for(const p of w.PG.PATTERNS){
+    assert(w.PG.JIGSAW[p.id], p.id+' has no jigsaw board');
+    openPuzzle(w, p.id);
+    const spec=w.PG.puzzleSpec(p.id);
+    assert(spec.pieces.some(q=>q.fixed) && spec.pieces.some(q=>!q.fixed), p.id+': needs a board piece and a tray');
+    for(const q of w.PG.JIGSAW[p.id].pieces) if(q.r) assert(p.roles.some(([r])=>r===q.r), `${p.id}: piece “${q.r}” is not a participant of the pattern`);
+    assert(!w.document.getElementById('codePre').textContent.includes('class Main'), p.id+': the Java stays hidden until the board is solved');
+    assert(solveBoard(w), p.id+': board could not be assembled — pieces left: '+w.PG.pz.pieces.filter(q=>!q.fixed&&!q.at).map(q=>q.id).join(','));
+    eq(w.PG.progress['jig:'+p.id], 1, p.id+': progress recorded');
+    const java=w.document.getElementById('codePre').textContent;
+    assert(java.includes('class Main') && java.includes('public static void main'), p.id+': the solved board shows the pattern as runnable Java');
+    assert(w.document.getElementById('successBox').textContent.includes(p.pain), p.id+': the lesson names the pain the pattern removes');
+  }
+  eq(w.document.querySelectorAll('#side .task-row .done').length, 28, 'the list offers all 28 puzzles');
+  eq([...w.document.querySelectorAll('#side .task-row .done')].filter(d=>d.textContent==='✓').length, 23, 'and ticks the solved ones');
+});
+
+test('jigsaw: pattern boards teach through the pieces that do not fit', async ()=>{
+  const w=await freshFrame();
+  openPuzzle(w, 'adapter');
+  let r=plug(w, 'Adaptee', 'Client', 0);
+  assert(!r.ok && r.text.includes('Adapter'), 'adapter: the vendor plug does not fit the client: '+r.text);
+  assert(plug(w, 'Adapter', 'Client', 0).ok && plug(w, 'Adaptee', 'Adapter', 0).ok && w.PG.pz.solved, 'adapter: a different shape on each side joins them');
+
+  openPuzzle(w, 'singleton');
+  r=plug(w, 'dup', 'app', 0);
+  assert(!r.ok && r.text.includes('second Logger'), 'singleton: a second instance is refused: '+r.text);
+  assert(plug(w, 'Singleton', 'app', 0).ok && w.PG.pz.solved, 'singleton: one piece fills both sockets');
+
+  openPuzzle(w, 'template-method');
+  r=plug(w, 'half', 'AbstractClass', 0);
+  assert(!r.ok && r.text.includes('does not compile'), 'template method: a subclass must fill every blank: '+r.text);
+  assert(plug(w, 'ConcreteClassB', 'AbstractClass', 0).ok && w.PG.pz.solved, 'template method: a full subclass fills both steps');
+
+  openPuzzle(w, 'flyweight');
+  plug(w, 'FlyweightFactory', 'Client', 0); plug(w, 'ConcreteFlyweight', 'FlyweightFactory', 0);
+  r=plug(w, 'fw2', 'FlyweightFactory', 0);
+  assert(!r.ok && r.text.includes('sharing'), 'flyweight: the pool holds one shared object: '+r.text);
+
+  openPuzzle(w, 'proxy');
+  plug(w, 'RealSubject', 'Client', 0);
+  assert(!w.PG.pz.solved, 'proxy: plugging the real thing in directly is not the pattern');
+  dragPiece(w, 'RealSubject', 0, 400);
+  plug(w, 'Proxy', 'Client', 0); plug(w, 'RealSubject', 'Proxy', 0);
+  assert(w.PG.pz.solved, 'proxy: the stand-in sits between client and real subject');
+  w.document.getElementById('pzGraph').click();
+  eq(w.PG.mode, 'play', 'a solved board links to the pattern as a class graph');
+  eq(w.PG.curTask.patternId, 'proxy', 'the same pattern is loaded as a reference');
+});
+
+/* ---- code mode: write simple Java, see it as a picture ---- */
+function openCode(w, src){
+  w.document.querySelector('#modeTabs button[data-mode="code"]').click();
+  if(src!==undefined){ w.document.getElementById('codeEdit').value=src; w.PG.runCode(); }
+}
+const wiresOf=w=>w.PG.edges.map(e=>e.src.slice(2)+' '+e.verb+' '+e.dst.slice(2));
+const hitsOf=w=>w.PG.code.hits.map(h=>h.p.id);
+const DOOR=`interface DoorState { void push(Door d); }
+class Door {
+  private DoorState state = new Closed();
+  void setState(DoorState s) { state = s; }
+  void push() { state.push(this); }
+}
+class Closed implements DoorState { public void push(Door d) { d.setState(new Open()); } }
+class Open implements DoorState { public void push(Door d) { d.setState(new Closed()); } }
+class Main { public static void main(String[] a) { Door d = new Door(); d.push(); } }`;
+
+test('code mode: simple Java becomes boxes and wires; half-written code never breaks it', async ()=>{
+  const w=await freshFrame();
+  localStorage.removeItem('neuralos-pattern-playground-code-v1');
+  openCode(w);                                             // the starter example is already in the editor
+  const d=w.document.getElementById('codeDrawer');
+  assert(d.classList.contains('open') && d.classList.contains('edit'), 'the drawer is the editor in code mode');
+  assert(w.document.getElementById('codeEdit').value.includes('interface Shipping'), 'starter code present');
+  eq(w.PG.nodes.map(n=>n.name+':'+n.kind).join(' '), 'Shipping:interface FlatRate:class ByWeight:class Cart:class Main:client', 'one box per type, of the right kind');
+  const ws=wiresOf(w);
+  for(const x of ['FlatRate implements Shipping', 'Cart delegates Shipping', 'Main creates FlatRate', 'Main requests Cart'])
+    assert(ws.includes(x), 'wire missing: '+x+' — got '+ws.join('; '));
+  const cart=w.PG.nodes.find(n=>n.name==='Cart');
+  assert(cart.members.some(m=>m.kind==='field'&&m.name==='shipping'&&m.type==='Shipping'&&m.vis==='private'), 'fields are read with type and visibility');
+  assert(cart.members.some(m=>m.kind==='method'&&m.name==='total'&&m.ret==='double'&&m.params[0].type==='double'), 'methods are read with parameters and return type');
+  for(const broken of ['interface Shape {\nclass Circle implements Shape { double r\nclass Sq', 'class', '}}}{{', '']){
+    w.document.getElementById('codeEdit').value=broken; w.PG.runCode();   // must not throw
+  }
+  eq(w.PG.nodes.length, 0, 'empty editor, empty canvas');
+  w.document.getElementById('codeEdit').value='class A { B b; }\nclass B { }';
+  w.document.getElementById('codeEdit').dispatchEvent(new w.Event('input'));
+  await tick(400);
+  eq(wiresOf(w).join(), 'A delegates B', 'typing redraws the picture after a short pause');
+});
+
+/* ---- code mode in three languages ---- */
+const pickLang=(w, l)=>{ const s=w.document.getElementById('codeLang'); s.value=l; s.dispatchEvent(new w.Event('change')); };
+const shapeOf=w=>({kinds:w.PG.code.cs.map(c=>c.kind+' '+c.name.toLowerCase()).sort().join(), wires:wiresOf(w).map(x=>x.replace(/\bMain\b/g,'main')).sort().join(), hits:hitsOf(w).join()});
+const typeOf=(w, cls, member)=>{ const c=w.PG.code.cs.find(x=>x.name===cls); const f=c.fields.find(x=>x.name===member); return f?f.type:c.methods.flatMap(q=>q.params).find(v=>v.name===member).type; };
+const PY_STATE=`class Door:
+    def __init__(self):
+        self.state = Closed()
+
+    def set_state(self, state):
+        self.state = state
+
+    def push(self):
+        self.state.push(self)
+
+
+class DoorState:
+    def push(self, door):
+        raise NotImplementedError
+
+
+class Closed(DoorState):
+    def push(self, door):
+        door.set_state(Open())
+
+
+class Open(DoorState):
+    def push(self, door):
+        door.set_state(Closed())
+
+
+door = Door()
+door.push()
+`;
+const PY_OBSERVER=`class Listener:
+    def update(self, news):
+        pass
+
+class Phone(Listener):
+    def update(self, news):
+        print("phone", news)
+
+class Tv(Listener):
+    def update(self, news):
+        print("tv", news)
+
+class Agency:
+    def __init__(self):
+        self.listeners = []
+
+    def subscribe(self, listener):
+        self.listeners.append(listener)
+
+    def publish(self, news):
+        for l in self.listeners:
+            l.update(news)
+
+agency = Agency()
+agency.subscribe(Phone())
+`;
+const PY_SINGLETON=`class Config:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+a = Config()
+`;
+const CPP_OBSERVER=`#include <vector>
+#include <memory>
+
+class Listener {
+public:
+    virtual ~Listener() = default;
+    virtual void update(const std::string& news) = 0;
+};
+
+class Phone : public Listener {
+public:
+    void update(const std::string& news) override;
+};
+
+class Tv : public Listener {
+public:
+    void update(const std::string& news) override {}
+};
+
+class Agency {
+    std::vector<std::shared_ptr<Listener>> listeners;
+public:
+    void subscribe(std::shared_ptr<Listener> l);
+    void publish(const std::string& news);
+};
+
+void Phone::update(const std::string& news) {}
+void Agency::subscribe(std::shared_ptr<Listener> l) { listeners.push_back(l); }
+void Agency::publish(const std::string& news) {
+    for (auto& l : listeners) l->update(news);
+}
+
+int main() {
+    Agency agency;
+    agency.subscribe(std::make_shared<Phone>());
+}
+`;
+const CPP_STATE=`class Door;
+
+class DoorState {
+public:
+    virtual void push(Door& door) = 0;
+};
+
+class Door {
+    DoorState* state;
+public:
+    Door();
+    void setState(DoorState* s) { state = s; }
+    void push() { state->push(*this); }
+};
+
+class Closed : public DoorState {
+public:
+    void push(Door& door) override;
+};
+
+class Open : public DoorState {
+public:
+    void push(Door& door) override;
+};
+
+Door::Door() : state(new Closed()) {}
+void Closed::push(Door& door) { door.setState(new Open()); }
+void Open::push(Door& door) { door.setState(new Closed()); }
+
+int main() {
+    Door door;
+    door.push();
+}
+`;
+const CPP_SINGLETON=`class Config {
+    Config() {}
+public:
+    static Config& instance() {
+        static Config only;
+        return only;
+    }
+};
+
+int main() {
+    Config& a = Config::instance();
+}
+`;
+
+test('code mode: Java, Python and C++ — the same program draws the same picture', async ()=>{
+  const w=await freshFrame(); openCode(w);
+  const pick=w.document.getElementById('codeLang'), seen={};
+  eq([...pick.options].map(o=>o.value).join(), 'java,python,cpp', 'the drawer bar offers the three languages');
+  assert(pick.getBoundingClientRect().width>0, 'and shows the picker in code mode');
+  for(const l of ['java','python','cpp']){
+    pickLang(w, l);
+    eq(w.document.getElementById('codeEdit').value, w.PG.CODE_SAMPLES[l], l+': its own starter program is in the editor');
+    eq(w.PG.code.lang, l, l+' is read as '+l);
+    seen[l]=shapeOf(w);
+    assert(w.document.getElementById('palette').textContent.includes(pick.selectedOptions[0].textContent), l+': the cheat sheet is for this language');
+  }
+  eq(seen.java.hits, 'strategy', 'the Java program is a Strategy');
+  for(const l of ['python','cpp']){
+    eq(seen[l].kinds, seen.java.kinds, l+': same boxes of the same kind as Java');
+    eq(seen[l].wires, seen.java.wires, l+': same wires as Java');
+    eq(seen[l].hits, seen.java.hits, l+': same pattern as Java');
+  }
+  pickLang(w, 'python');
+  const hl=w.document.getElementById('codeHl'), has=(cls, txt)=>[...hl.querySelectorAll('.'+cls)].some(s=>s.textContent===txt);
+  assert(has('kw','def') && has('kw','self') && [...hl.querySelectorAll('.cm')].some(s=>s.textContent.startsWith('#')), 'Python is highlighted as Python: def, self, # comments');
+  pickLang(w, 'cpp');
+  assert(has('kw','virtual') && [...hl.querySelectorAll('.cm')].some(s=>s.textContent.startsWith('#include')), 'C++ is highlighted as C++: virtual, #include');
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  eq(pick.getBoundingClientRect().width, 0, 'the picker is gone outside code mode');
+});
+
+test('code mode: pasting another language switches by itself; each language keeps its own text', async ()=>{
+  const w=await freshFrame(); openCode(w);
+  const ed=w.document.getElementById('codeEdit'), pick=w.document.getElementById('codeLang');
+  eq(w.PG.code.lang, 'java', 'starts in Java');
+  ed.value=PY_STATE; ed.dispatchEvent(new w.Event('input'));
+  await tick(400);
+  eq(w.PG.code.lang+':'+pick.value, 'python:python', 'Python pasted over Java: read as Python, the picker follows');
+  eq(hitsOf(w)[0], 'state', 'and recognised');
+  pickLang(w, 'java');
+  eq(ed.value, w.PG.CODE_SAMPLES.java, 'Java still has its own text');
+  pickLang(w, 'python');
+  eq(ed.value, PY_STATE, 'and Python kept what was pasted');
+  ed.value=CPP_STATE; w.PG.runCode();
+  eq(w.PG.code.lang, 'cpp', 'C++ is told from Python');
+  const r=w.document.getElementById('refSelect'); r.value='observer'; r.onchange();
+  eq(w.PG.code.lang+':'+hitsOf(w)[0], 'java:observer', 'a reference is Java: the language switches back with it');
+  ed.value='class A { }'; w.PG.runCode();
+  eq(w.PG.code.lang, 'java', 'text that could be anything leaves the language alone');
+  eq(w.PG.guessLang('// virtual machine notes\nclass A { B b; }'), null, 'a word in a comment is not a mark');
+});
+
+test('code mode: Python without type hints — types come from names and from the methods called', async ()=>{
+  const w=await freshFrame(); openCode(w, PY_STATE);
+  eq(typeOf(w,'Door','state'), 'DoorState', 'self.state = Closed(), used as self.state.push(): widened to the base that defines push');
+  eq(typeOf(w,'Closed','door'), 'Door', 'a parameter called door is a Door');
+  eq(w.PG.code.cs.find(c=>c.name==='DoorState').kind, 'interface', 'a class whose only method raises NotImplementedError is an interface');
+  eq(w.PG.code.cs.find(c=>c.name==='main').kind, 'client', 'the code outside the classes is the client');
+  assert(wiresOf(w).includes('Closed switches Door') && wiresOf(w).includes('Door creates Closed'), 'wires: '+wiresOf(w).join(' · '));
+  eq(hitsOf(w)[0], 'state', 'State is recognised');
+  openCode(w, PY_OBSERVER);
+  eq(typeOf(w,'Agency','listeners'), 'List<Listener>', 'a list is typed by what is appended to it');
+  eq(w.PG.code.cs.find(c=>c.name==='Listener').kind, 'interface', 'a blank method that a subclass fills in is abstract');
+  assert(wiresOf(w).includes('Agency notifies Listener'), 'Observer wires: '+wiresOf(w).join(' · '));
+  openCode(w, PY_SINGLETON);
+  const inst=w.PG.code.cs[0].fields[0];
+  eq(inst.name+':'+inst.type+':'+inst.st, '_instance:Config:true', 'cls._instance = super().__new__(cls) is a static field of its own type');
+  eq(hitsOf(w)[0], 'singleton', 'Singleton is recognised');
+  openCode(w, 'class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.count = 0\n');
+  eq(hitsOf(w).length+':'+typeOf(w,'Point','count')+':'+typeOf(w,'Point','x'), '0:int:', 'plain code: no pattern, a literal types its field, an unknown type stays blank');
+  assert(w.document.querySelector('.node').textContent.includes('count'), 'and the box still lists the fields');
+});
+
+test('code mode: C++ — pure virtuals, smart pointers, bodies outside the class, objects on the stack', async ()=>{
+  const w=await freshFrame(); openCode(w, CPP_OBSERVER);
+  eq(w.PG.code.lang, 'cpp', 'read as C++');
+  eq(w.PG.code.cs.find(c=>c.name==='Listener').kind, 'interface', 'only pure virtual methods (the destructor aside) = an interface');
+  eq(typeOf(w,'Agency','listeners'), 'List<Listener>', 'std::vector<std::shared_ptr<Listener>> is a list of Listener');
+  eq(typeOf(w,'Phone','news'), 'string', 'const std::string& is a string');
+  assert(wiresOf(w).includes('Agency notifies Listener') && wiresOf(w).includes('main creates Phone') && wiresOf(w).includes('main creates Agency'),
+    'make_shared<Phone>() and "Agency agency;" both create: '+wiresOf(w).join(' · '));
+  eq(hitsOf(w)[0], 'observer', 'Observer is recognised');
+  openCode(w, CPP_STATE);
+  assert(wiresOf(w).includes('Door creates Closed'), 'Door::Door() : state(new Closed()) — written outside the class — belongs to Door');
+  assert(wiresOf(w).includes('Closed switches Door'), 'Closed::push() outside the class belongs to Closed: '+wiresOf(w).join(' · '));
+  eq(hitsOf(w)[0], 'state', 'State is recognised');
+  openCode(w, CPP_SINGLETON);
+  assert(w.PG.code.cs[0].fields.some(f=>f.st&&f.type==='Config'), 'a static local of its own type counts as the static instance');
+  eq(hitsOf(w)[0], 'singleton', 'Singleton is recognised');
+  openCode(w, 'struct Shape { Shape(int id) {} };\nstruct Circle : Shape { Circle() : Shape(1) {} };\n');
+  assert(!wiresOf(w).some(x=>x.includes('creates')), 'calling the base constructor creates nothing: '+wiresOf(w).join(' · '));
+});
+
+test('code mode: half-written Python and C++ never break the reader', async ()=>{
+  const w=await freshFrame(); openCode(w);
+  for(const [l, parse] of [['python', w.PG.parsePython], ['cpp', w.PG.parseCpp]]){
+    const src=w.PG.CODE_SAMPLES[l]; let most=0;
+    for(let n=0;n<=src.length;n+=3){ const cs=parse(src.slice(0,n)); w.PG.codeRelations(cs); most=Math.max(most, cs.length); }   // every prefix: what you see while typing
+    eq(most, 5, l+': all prefixes parse, the whole program gives 4 classes and main');
+  }
+  const cs=w.PG.parsePython('class A:\n    def run(self, x\n\nclass B(A):\n    def run(self):\n        pass\n');
+  eq(cs.map(c=>c.name).join(), 'A,B', 'an unclosed bracket does not swallow the classes below it');
+  eq(w.PG.parseCpp('class A { void f( ; class B : public A { };').length>=1, true, 'unbalanced C++ still yields what it can');
+});
+
+test('code mode: the editor is syntax-highlighted — a coloured copy sits exactly under the see-through text', async ()=>{
+  const w=await freshFrame(); openCode(w, DOOR);
+  const ed=w.document.getElementById('codeEdit'), hl=w.document.getElementById('codeHl'), cs=el=>w.getComputedStyle(el);
+  eq(hl.textContent.trimEnd(), DOOR.trimEnd(), 'the copy holds the same text');
+  assert(hl.querySelector('.kw') && hl.querySelector('.ty'), 'keywords and types are coloured');
+  assert(cs(hl.querySelector('.kw')).color!==cs(hl.querySelector('.ty')).color, 'in different colours');
+  eq(cs(ed).color, 'rgba(0, 0, 0, 0)', 'the textarea’s own text is see-through');
+  for(const k of ['fontSize','fontFamily','lineHeight','paddingTop','paddingLeft','tabSize','whiteSpace'])
+    eq(cs(hl)[k], cs(ed)[k], 'copy and editor share '+k);
+  const a=ed.getBoundingClientRect(), b=hl.getBoundingClientRect();
+  assert(Math.abs(a.left-b.left)<1 && Math.abs(a.top-b.top)<1, `they start at the same point (${a.left},${a.top} vs ${b.left},${b.top})`);
+  ed.value='class Zed { }\n'.repeat(60); ed.dispatchEvent(new w.Event('input'));
+  eq(hl.textContent.trimEnd(), ed.value.trimEnd(), 'typing repaints at once, without waiting for the redraw');
+  ed.scrollTop=ed.scrollHeight; ed.dispatchEvent(new w.Event('scroll'));
+  assert(ed.scrollTop>100 && hl.scrollTop===ed.scrollTop, `the copy scrolls with the editor (${hl.scrollTop} vs ${ed.scrollTop})`);
+});
+
+test('code mode: the shape is recognised — who plays what, textbook verbs, textbook layout', async ()=>{
+  const w=await freshFrame(); openCode(w, DOOR);
+  eq(hitsOf(w)[0], 'state', 'a door with states that swap themselves is the State pattern');
+  const plays=Object.fromEntries(w.PG.nodes.map(n=>[n.name, n.plays]));
+  eq(plays.Door, 'Context', 'Door plays Context'); eq(plays.DoorState, 'State', 'DoorState plays State'); eq(plays.Main, 'Client', 'Main plays Client');
+  assert(wiresOf(w).includes('Closed switches Door') && wiresOf(w).includes('Door delegates DoorState'), 'wires carry the pattern’s own verbs: '+wiresOf(w).join('; '));
+  assert([...w.document.querySelectorAll('.node')].some(g=>g.textContent.includes('plays Context')), 'the role is written on the box');
+  const side=w.document.getElementById('side').textContent;
+  assert(side.includes('State') && side.includes('Door = Context') && side.includes(w.PG.PAT['state'].plain), 'the card names the pattern, the cast and the plain words');
+  const door=w.PG.nodes.find(n=>n.name==='Door'), st=w.PG.nodes.find(n=>n.name==='DoorState');
+  assert(st.x>door.x, 'recognised classes take the textbook places (State to the right of Context)');
+  // take the self-switching away and it is a Strategy: the two differ by exactly that wire
+  openCode(w, DOOR.replace(/d\.setState\(new \w+\(\)\);/g, '').replace('= new Closed()', '').replace('Door d = new Door();', 'Door d = new Door(); d.setState(new Open());'));
+  eq(hitsOf(w)[0], 'strategy', 'when the client picks the mode instead, the same classes read as Strategy');
+});
+
+test('code mode: all 23 textbook programs are read back as their own pattern', async ()=>{
+  const w=await freshFrame(); openCode(w);
+  for(const p of w.PG.PATTERNS){
+    w.document.getElementById('codeEdit').value=w.PG.canonJava(p); w.PG.runCode();
+    const names=w.PG.nodes.map(n=>n.name);
+    for(const [r,k] of p.roles) if(k!=='client') assert(names.includes(r), `${p.id}: class ${r} was not parsed`);
+    const hs=w.PG.code.hits, mine=hs.find(h=>h.p.id===p.id);
+    assert(mine, `${p.id}: not recognised — got ${hitsOf(w).join(', ')||'nothing'}`);
+    eq(mine.sat.length, mine.total, p.id+': every wire of its own shape is found');
+    assert(hs[0].sat.length/hs[0].total<=1 && mine.sat.length>=hs[0].sat.length, `${p.id}: outranked by ${hs[0].p.id}`);   // top, or tied with a twin of the same shape
+  }
+  w.document.getElementById('codeEdit').value=w.PG.canonJava(w.PG.PAT['interpreter']); w.PG.runCode();
+  eq(hitsOf(w).join(), 'composite,interpreter', 'Composite and Interpreter are the same shape in code — both are offered');
+});
+
+test('code mode: plain code is not called a pattern, the canvas is read-only, references load into the editor', async ()=>{
+  const w=await freshFrame();
+  openCode(w, 'class Point { int x; int y; }\nclass Line { Point a; Point b; }\nclass Main { public static void main(String[] s) { Line l = new Line(); } }');
+  eq(hitsOf(w).length, 0, 'two points and a line are not a design pattern');
+  assert(w.document.getElementById('side').textContent.includes('No pattern shape recognised'), 'and the panel says so kindly');
+  const line=w.PG.nodes.find(n=>n.name==='Line'), point=w.PG.nodes.find(n=>n.name==='Point');
+  dragWire(w, w.document.querySelector(`circle.port.out[data-nid="${line.id}"]`), nodePoint(w, line, line.w, 38), nodePoint(w, point, point.w/2, 20));
+  assert(w.document.getElementById('popover').style.display!=='block', 'no wiring by hand: the code is the source');
+  fire(w, w.document.querySelector(`.node[data-nid="${line.id}"]`), 'pointerdown', ...nodePoint(w, line, 30, 10));
+  fire(w, w.document.getElementById('svg'), 'pointermove', ...nodePoint(w, line, 130, 60));
+  fire(w, w.document.getElementById('svg'), 'pointerup', ...nodePoint(w, line, 130, 60));
+  const moved=[line.x, line.y];
+  key(w, 'Delete');
+  eq(w.PG.nodes.length, 3, 'Delete does not remove classes — edit the code instead');
+  w.PG.runCode();
+  const again=w.PG.nodes.find(n=>n.name==='Line');
+  assert(Math.abs(again.x-moved[0])<0.01 && Math.abs(again.y-moved[1])<0.01, 'a box you dragged stays where you put it when the code is re-read');
+  loadRef(w, 'observer');
+  eq(w.PG.mode, 'code', 'Load reference stays in code mode');
+  assert(w.document.getElementById('codeEdit').value.includes('class Subject'), 'and puts the textbook program in the editor');
+  eq(hitsOf(w)[0], 'observer', 'which is recognised straight away');
+  w.document.querySelector('#modeTabs button[data-mode="play"]').click();
+  assert(!w.document.getElementById('codeDrawer').classList.contains('edit'), 'leaving code mode gives the drawer back to the generated Java');
 });
 
 /* ---------------- runner ---------------- */
