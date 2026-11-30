@@ -992,6 +992,63 @@ test('solid drill: a wrong pick says what that rule would have asked; leaving th
   eq(w.document.getElementById('drill').style.display, 'none', 'another tab: the page is gone');
 });
 
+/* ---- change request: feel the pain before the pattern ---- */
+test('change request: marking every place that must change finds them all, then the pattern version appears', async ()=>{
+  const w=await freshFrame(), d=w.document, P=w.PG.PAIN;
+  for(const e of P){
+    const hits=e.places.filter(c=>c[1]).length;
+    assert(w.PG.PAT[e.id], e.id+' is not a pattern');
+    assert(hits>=2 && hits<e.places.length, e.id+' needs places that change and places that stay');
+    assert(e.places.every(c=>c[0]&&c[2]) && e.add.includes('class ') && e.after.includes('interface ') && e.gain && e.note, e.id+' is incomplete');
+  }
+  d.querySelector('#modeTabs button[data-mode="quiz"]').click();
+  d.querySelector('#quizKind button[data-k="pain"]').click();
+  const page=d.getElementById('drill'), e=P[0], name=w.PG.PAT[e.id].name;
+  eq(page.style.display, 'block', 'the program fills the canvas');
+  eq(w.PG.pain.cur, e.id, 'the first request is open');
+  assert(!page.textContent.includes(e.add) && !page.textContent.includes(name) && !d.getElementById('side').textContent.includes(name), 'before the check, the pattern is neither shown nor named');
+  const boxes=[...page.querySelectorAll('.pc input')];
+  eq(boxes.length, e.places.length, 'every place can be marked');
+  eq(page.querySelectorAll('.pc pre')[1].textContent, e.places[1][0], 'the code is shown as written');
+  assert(d.getElementById('painCheck').disabled, 'nothing marked: nothing to check');
+  e.places.forEach((c,i)=>{ if(c[1]) boxes[i].click(); });
+  assert(!d.getElementById('painCheck').disabled, 'a mark enables the check');
+  d.getElementById('painCheck').click();
+  assert(page.querySelector('#quizFeedback .f-ok'), 'all places found');
+  eq(page.querySelectorAll('.why.bad').length, 0, 'nothing is reported as missed');
+  eq(w.PG.progress['pain:'+e.id], 1, 'the request is recorded');
+  assert(page.textContent.includes(e.add) && page.textContent.includes(e.after) && page.textContent.includes(e.gain) && page.textContent.includes(e.note), 'then: the new class, the untouched rest, the gain and the small print');
+  assert(page.textContent.includes(w.PG.PAT[e.id].plain) && d.querySelector('#side .task-row.active .fam').textContent===name, 'and the pattern gets its name');
+  assert([...page.querySelectorAll('.pc input')].every(b=>b.disabled), 'the marks are final');
+  d.getElementById('painNext').click();
+  eq(w.PG.pain.cur, P[1].id, 'next: the following request');
+  assert(!w.PG.pain.checked && !page.querySelector('#quizFeedback') && !page.querySelector('.pc input:checked'), 'unmarked and unchecked');
+});
+
+test('change request: a missed place is shown as the bug that ships; a pattern card links here', async ()=>{
+  const w=await freshFrame(), d=w.document;
+  loadRef(w, 'state');
+  d.querySelector('#side a[onclick*="openPain"]').click();               // "Feel it in code" on the “Without it” line
+  eq(w.PG.mode+':'+w.PG.quiz.kind+':'+w.PG.pain.cur, 'quiz:pain:state', 'the card opens its change request');
+  const e=w.PG.PAIN.find(x=>x.id==='state'), page=d.getElementById('drill');
+  const hit=e.places.findIndex(c=>c[1]), safe=e.places.findIndex(c=>!c[1]), boxes=[...page.querySelectorAll('.pc input')];
+  e.places.forEach((c,i)=>{ if((c[1]&&i!==hit) || i===safe) boxes[i].click(); });   // one place forgotten, one marked for nothing
+  d.getElementById('painCheck').click();
+  assert(page.querySelector('#quizFeedback .f-extra'), 'not everything was found');
+  const bad=[...page.querySelectorAll('.why.bad')], pcs=page.querySelectorAll('.pc');
+  eq(bad.length, 1, 'exactly the forgotten place is reported');
+  assert(pcs[hit].contains(bad[0]) && bad[0].textContent.includes(e.places[hit][2]), 'under its code, with what breaks: '+bad[0].textContent);
+  assert(pcs[safe].textContent.includes('No change needed') && pcs[safe].textContent.includes(e.places[safe][2]), 'a place marked for nothing says why it stays');
+  eq(w.PG.progress['pain:state'], 1, 'a miss still counts as done: the miss is the lesson');
+  d.getElementById('painAgain').click();
+  assert(!w.PG.pain.checked && !w.PG.pain.marks.size && d.getElementById('painCheck').disabled, 'try again: a clean sheet');
+  loadRef(w, 'strategy');
+  eq(w.PG.mode, 'play', 'loading a reference leaves the page for the class graph');
+  eq(page.style.display, 'none', 'and the page is gone');
+  loadRef(w, 'singleton');
+  assert(!d.querySelector('#side a[onclick*="openPain"]'), 'a pattern without a change request has no link');
+});
+
 /* ---- SOLID puzzles: classes as jigsaw pieces ---- */
 function openPuzzle(w, k){
   w.document.querySelector('#modeTabs button[data-mode="jig"]').click();
@@ -1020,7 +1077,7 @@ test('solid puzzles: all five rules have a board, a task, a lesson and before/af
     assert(z.task && z.done && z.bad && z.good && typeof z.goal==='function', k+' is incomplete');
     assert(z.pieces.some(p=>p.fixed) && z.pieces.some(p=>!p.fixed), k+' needs a board and a tray');
   }
-  eq(w.document.getElementById('totalCount').textContent, '95', 'the 5 rule puzzles, 23 pattern boards and 15 drill programs count as tasks');
+  eq(w.document.getElementById('totalCount').textContent, '98', 'the 5 rule puzzles, 23 pattern boards, 15 drill programs and 3 change requests count as tasks');
 });
 
 test('solid puzzles: S — the three-job piece fits but cannot swap one job; three small pieces solve it', async ()=>{

@@ -30,7 +30,7 @@ light up its edge). **The semantic-model migration is complete.**
   in the style of Unreal Engine Blueprints. Six modes: free playground, build-from-zero tasks, fix-the-
   sabotage tasks, scenario drill, Code, Jigsaw. UML member compartments per participant,
   vertical inheritance routing, per-pattern GoF sequence diagrams in the bottom
-  drawer, real-code generation (below), localStorage progress (95 tasks).
+  drawer, real-code generation (below), localStorage progress (98 tasks).
   Serve over localhost (`python3 -m http.server`) — `file://` won't do.
   Playground mode: double-click a node header to rename, double-click its
   member compartment to edit methods.
@@ -98,6 +98,17 @@ light up its edge). **The semantic-model migration is complete.**
   told all five ways. L and I are kept apart on purpose: the L programs are
   a child class changing what its parent already does, the I programs an
   interface asking for too much.
+
+  **Change request — the pain before the pattern.** A third drill in the
+  same tab (`PAIN`; a trial with Strategy, Observer and State). It shows a
+  working program written *without* the pattern, then one small request
+  ("add a third way to ship"). The learner marks every place that would
+  have to be opened and checks: a missed place is shown as the bug that
+  would have shipped, a place marked for nothing as code that had to be
+  read for nothing. Only then does the pattern get its name: the same
+  request as one new class, the rest of the program untouched, and the
+  price of the pattern in one line. A pattern card's "Without it" line
+  links to its request. Each before/after pair compiles and prints the same.
 
   **Code — write simple Java, Python or C++, see it as a picture.** The
   bottom drawer becomes a syntax-highlighted editor; the canvas redraws as
@@ -221,7 +232,7 @@ light up its edge). **The semantic-model migration is complete.**
   so any MCP client can run drills conversationally. Single source of truth:
   it extracts the data blocks from `pattern-playground.html` at startup via
   node — server and UI cannot drift. Registered project-scope in `.mcp.json`.
-- **`tests/pattern-playground.e2e.html`** — zero-dependency e2e suite (72
+- **`tests/pattern-playground.e2e.html`** — zero-dependency e2e suite (74
   tests) driving the real page in an iframe with real PointerEvents.
 - **`tools/run_playground_e2e.py`** — headless runner on Playwright
   chromium-headless-shell. `python3 tools/run_playground_e2e.py`, exit 0 = green.
